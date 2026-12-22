@@ -1,9 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sisjur",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-01",
+  "vars": {
+    "API_ORIGIN": "https://srv874058.hstgr.cloud"
+  },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   }
 }

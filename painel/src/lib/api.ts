@@ -519,6 +519,13 @@ export async function api<T>(
     throw new ErroApi(mensagem, resposta.status, dados);
   }
 
+  if (resposta.status !== 204 && dados === null) {
+    throw new ErroApi(
+      'A API do SisJur respondeu em formato inválido. Verifique se o backend está no ar e roteado em /api/*.',
+      resposta.status,
+    );
+  }
+
   return dados as T;
 }
 

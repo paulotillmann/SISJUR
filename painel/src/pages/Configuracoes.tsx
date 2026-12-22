@@ -4,7 +4,7 @@ import { ConfigWhatsApp, type AbaWhatsApp } from './WhatsApp';
 import { ConfigPje } from './ConfigPje';
 import { ConfigIntimacoes } from './Intimacoes';
 import { ConfigMeta } from '../components/ConfigMeta';
-import { Pagina, Topo } from '../ui/kit';
+import { InputSenha, Pagina, Topo } from '../ui/kit';
 import { FaturamentoConfig } from '../components/FaturamentoConfig';
 import { podeGerirCobranca } from '../lib/api-faturamento';
 import { Camera, ChevronDown, ExternalLink, Gavel, Globe, ImagePlus, Wallet } from 'lucide-react';
@@ -233,7 +233,7 @@ export function PaginaConfiguracoes({
   /** Minha conta salvou: a sessão (nome, foto, escritório) muda no painel todo */
   onSessao?: (s: SessaoRito) => void;
 }) {
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   type ItemAba = { id: Aba; rotulo: string; icone: ReactNode; ajuda: string };
   const gruposTodos: Array<{ titulo: string; itens: ItemAba[] }> = [
     { titulo: 'Você', itens: [
@@ -251,7 +251,7 @@ export function PaginaConfiguracoes({
       ...(ehDono ? [{ id: 'site' as Aba, rotulo: 'Site do escritório', icone: <Globe className="w-4 h-4" />, ajuda: 'Textos, fotos e contatos da página do escritório.' }] : []),
     ] },
     { titulo: 'Integrações', itens: [
-      { id: 'tokens' as Aba, rotulo: 'Tokens de API', icone: <KeyRound className="w-4 h-4" />, ajuda: 'Chaves para outros sistemas lerem e escreverem no Rito.' },
+      { id: 'tokens' as Aba, rotulo: 'Tokens de API', icone: <KeyRound className="w-4 h-4" />, ajuda: 'Chaves para outros sistemas lerem e escreverem no SisJur.' },
       ...(ehDono ? [
         { id: 'webhooks' as Aba, rotulo: 'Webhooks', icone: <IconeWebhook className="w-4 h-4" />, ajuda: 'Avisos automáticos para outros sistemas quando algo acontece.' },
         { id: 'integracoes' as Aba, rotulo: 'Integrações', icone: <Plug className="w-4 h-4" />, ajuda: 'Serviços conectados ao escritório.' },
@@ -361,15 +361,15 @@ function AbaConta({ sessao, onSessao }: { sessao: SessaoRito; onSessao?: (s: Ses
           <CaixaSucesso texto={ok} />
           <div>
             <Rotulo>Senha atual</Rotulo>
-            <input type="password" required autoComplete="current-password" value={atual} onChange={(e) => setAtual(e.target.value)} className={CLASSE_INPUT} />
+            <InputSenha required autoComplete="current-password" value={atual} onChange={(e) => setAtual(e.target.value)} className={CLASSE_INPUT} />
           </div>
           <div>
             <Rotulo>Nova senha</Rotulo>
-            <input type="password" required autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} className={CLASSE_INPUT} />
+            <InputSenha required autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} className={CLASSE_INPUT} />
           </div>
           <div>
             <Rotulo>Confirme a nova senha</Rotulo>
-            <input type="password" required autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} className={CLASSE_INPUT} />
+            <InputSenha required autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} className={CLASSE_INPUT} />
             {confirmar && nova !== confirmar && <p className="mt-1 text-[11px] text-red-700">As senhas não conferem.</p>}
           </div>
           <div className="flex justify-end">
@@ -387,7 +387,7 @@ function AbaConta({ sessao, onSessao }: { sessao: SessaoRito; onSessao?: (s: Ses
 // Papel e cargo aparecem, mas só o responsável muda (em Equipe). Trocar o e-mail pede a senha atual.
 function SeusDados({ sessao, onSessao }: { sessao: SessaoRito; onSessao?: (s: SessaoRito) => void }) {
   const { usuario, conta } = sessao;
-  const ehDono = usuario.papel === 'dono';
+  const ehDono = usuario.papel === 'dono' || usuario.papel === 'administrador';
   const [nome, setNome] = useState(usuario.nome);
   const [email, setEmail] = useState(usuario.email);
   const [telefone, setTelefone] = useState(usuario.telefone || '');
@@ -482,7 +482,7 @@ function SeusDados({ sessao, onSessao }: { sessao: SessaoRito; onSessao?: (s: Se
           {trocaEmail && (
             <div className="sm:col-span-2">
               <Rotulo>Sua senha atual (para trocar o e-mail)</Rotulo>
-              <input type="password" required autoComplete="current-password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} className={CLASSE_INPUT} />
+              <InputSenha required autoComplete="current-password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} className={CLASSE_INPUT} />
             </div>
           )}
         </div>
@@ -589,7 +589,7 @@ function AbaRadar({ podeEditar }: { podeEditar: boolean }) {
             <button
               type="button"
               disabled={salvando}
-              onClick={() => void salvar(padrao, feriados, 'Limites voltaram ao padrão do Rito.')}
+              onClick={() => void salvar(padrao, feriados, 'Limites voltaram ao padrão do SisJur.')}
               className={CLASSE_SECUNDARIO}
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -734,7 +734,7 @@ function AbaTokens() {
 
       <Cartao
         titulo="Tokens de API pessoais"
-        descricao="Para outro sistema acessar o Rito em seu nome (servidor a servidor, Authorization: Bearer ritopat_...). O token age com o seu papel e os seus processos. Leitura só consulta; escrita também altera. Até 10 ativos."
+        descricao="Para outro sistema acessar o SisJur em seu nome (servidor a servidor, Authorization: Bearer ritopat_...). O token age com o seu papel e os seus processos. Leitura só consulta; escrita também altera. Até 10 ativos."
         acao={
           <button type="button" onClick={() => setModal(true)} className={CLASSE_PRIMARIO}>
             <Plus className="w-3.5 h-3.5" />
@@ -944,7 +944,7 @@ function AbaWebhooks() {
       const r = await webhooksApi.testar(w.id);
       const e = r.entrega;
       if (e.situacao === 'entregue') setOk(`Teste entregue (HTTP ${e.resposta_status}).`);
-      else setErro(`O teste não foi entregue: ${e.erro || `HTTP ${e.resposta_status}`}. O Rito tenta de novo em 1 min, 5 min, 30 min, 2 h e 12 h.`);
+      else setErro(`O teste não foi entregue: ${e.erro || `HTTP ${e.resposta_status}`}. O SisJur tenta de novo em 1 min, 5 min, 30 min, 2 h e 12 h.`);
       await carregar();
       if (aberto === w.id) setEntregas((await webhooksApi.entregas(w.id)).entregas);
     } catch (err) {
@@ -978,7 +978,7 @@ function AbaWebhooks() {
 
       <Cartao
         titulo="Webhooks"
-        descricao="O Rito avisa outro sistema (https) quando algo acontece. Cada aviso vai assinado no cabeçalho X-Rito-Assinatura com o segredo do webhook e leva só identificadores, nunca o texto das publicações. Até 10 por escritório."
+        descricao="O SisJur avisa outro sistema (https) quando algo acontece. Cada aviso vai assinado no cabeçalho X-Rito-Assinatura com o segredo do webhook e leva só identificadores, nunca o texto das publicações. Até 10 por escritório."
         acao={
           <button type="button" onClick={() => abrirForm('novo')} disabled={!eventos.length} className={CLASSE_PRIMARIO}>
             <Plus className="w-3.5 h-3.5" />
@@ -1212,7 +1212,7 @@ function AbaIntegracoes() {
 
       <Cartao
         titulo="Chaves de integração do painel"
-        descricao="Ligam o painel do escritório (WhatsApp conectado no WAHA) ao Rito. Cole a chave no painel; ele chama o Rito com Authorization: Bearer, servidor a servidor. A chave só acessa as rotas de integração do WhatsApp deste escritório. Até 5 ativas."
+        descricao="Ligam o painel do escritório (WhatsApp conectado no WAHA) ao SisJur. Cole a chave no painel; ele chama o SisJur com Authorization: Bearer, servidor a servidor. A chave só acessa as rotas de integração do WhatsApp deste escritório. Até 5 ativas."
         acao={
           <button type="button" onClick={() => setModal(true)} className={CLASSE_PRIMARIO}>
             <Plus className="w-3.5 h-3.5" />
@@ -1277,7 +1277,7 @@ function AbaIntegracoes() {
       {revogar && (
         <Confirmacao
           titulo="Revogar chave?"
-          texto={`A chave "${revogar.nome}" (${revogar.chave}) para de funcionar na hora: o painel que usa ela deixa de falar com o Rito (o WhatsApp para de responder pelo Rito). Não dá para desfazer.`}
+          texto={`A chave "${revogar.nome}" (${revogar.chave}) para de funcionar na hora: o painel que usa ela deixa de falar com o SisJur (o WhatsApp para de responder pelo SisJur). Não dá para desfazer.`}
           rotulo="Revogar"
           aoCancelar={() => setRevogar(null)}
           aoConfirmar={async () => {

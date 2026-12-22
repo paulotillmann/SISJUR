@@ -57,7 +57,7 @@ export const anosDoPrazo = (inicio, dias) => {
 export function avisosDoCalendario(cal, tribunal, inicio, vencimento) {
   if (!tribunal) return ['Tribunal não informado: a contagem usou só os feriados nacionais e os cadastrados pelo escritório.'];
   const nome = String(tribunal).toUpperCase();
-  if (!cal) return [`Calendário forense do ${nome} ainda não está cadastrado no Rito: a contagem usou só os feriados nacionais e os cadastrados pelo escritório. Confira feriados locais e recesso no tribunal.`];
+  if (!cal) return [`Calendário forense do ${nome} ainda não está cadastrado no SisJur: a contagem usou só os feriados nacionais e os cadastrados pelo escritório. Confira feriados locais e recesso no tribunal.`];
   const avisos = [];
   const anoFim = Number(String(vencimento).slice(0, 4));
   for (let a = Number(String(inicio).slice(0, 4)); a <= anoFim; a++) {

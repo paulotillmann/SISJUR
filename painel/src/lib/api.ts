@@ -2,7 +2,7 @@ import type { ConfigPecas, Documento } from './pecas/documento';
 import { definirFusoEscritorio } from './format';
 import { urlArtigo, urlBusca, type ArtigoLei, type BuscaLeis, type Conferencia, type EscopoBusca, type Tribunal } from './pecas/legislacao';
 
-export type Papel = 'dono' | 'advogado' | 'estagiario' | 'secretaria';
+export type Papel = 'dono' | 'administrador' | 'advogado' | 'estagiario' | 'secretaria';
 
 export interface SessaoRito {
   usuario: {
@@ -41,8 +41,8 @@ export interface PermissoesCargo {
 }
 /** a sessão pode usar o módulo? (sem cargo = vale o papel, como sempre foi) */
 export const cargoPode = (s: SessaoRito, modulo: ModuloCargo, acao: AcaoCargo = 'ver') =>
-  !s.cargo || s.usuario.papel === 'dono' || !!s.cargo.permissoes.modulos[modulo]?.includes(acao);
-export const cargoEspecial = (s: SessaoRito, id: string) => !s.cargo || s.usuario.papel === 'dono' || s.cargo.permissoes.especiais.includes(id);
+  !s.cargo || s.permissoes.admin || !!s.cargo.permissoes.modulos[modulo]?.includes(acao);
+export const cargoEspecial = (s: SessaoRito, id: string) => !s.cargo || s.permissoes.admin || s.cargo.permissoes.especiais.includes(id);
 
 export interface Cargo {
   id: number;
@@ -505,7 +505,7 @@ export async function api<T>(
     });
   } catch {
     throw new ErroApi(
-      'Não foi possível conectar na API do Rito. Verifique se `api/` está rodando em http://127.0.0.1:3000.',
+      'Não foi possível conectar na API do SisJur. Verifique se `api/` está rodando em http://127.0.0.1:3000.',
       0,
     );
   }
@@ -718,9 +718,10 @@ export const equipeApi = {
   criar: (dados: {
     nome: string;
     email: string;
-    papel: 'advogado' | 'estagiario' | 'secretaria';
+    papel: 'administrador' | 'advogado' | 'estagiario' | 'secretaria';
     oab?: string;
     acesso_processos?: 'todos' | 'selecionados';
+    cargo_id?: number | null;
   }) =>
     api<{ usuario: MembroEquipe; senha_provisoria: string }>('/api/equipe', {
       method: 'POST',
@@ -729,11 +730,16 @@ export const equipeApi = {
   atualizar: (
     id: number,
     dados: {
-      papel?: 'advogado' | 'estagiario' | 'secretaria';
+      papel?: 'administrador' | 'advogado' | 'estagiario' | 'secretaria';
       acesso_processos?: 'todos' | 'selecionados';
       ativo?: boolean;
     },
   ) => api<{ usuario: MembroEquipe }>(`/api/equipe/${id}`, { method: 'PATCH', body: dados }),
+  alterarSenha: (id: number, nova: string) =>
+    api<{ ok: boolean; usuario_id: number }>(`/api/equipe/${id}/senha`, {
+      method: 'POST',
+      body: { nova },
+    }),
 };
 
 export const honorariosApi = {

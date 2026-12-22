@@ -1,4 +1,4 @@
-import { Pagina, Topo } from '../ui/kit';
+import { InputSenha, Pagina, Topo } from '../ui/kit';
 // WhatsApp do escritório: conversas (secretária + assistente), conexão por QR, secretária e fila de lembretes,
 // IA do assistente e simulador. Referência funcional: api/hud/whatsapp.html. Todo texto vindo da API entra como
 // texto do React (nunca como HTML).
@@ -157,7 +157,7 @@ function SituacaoConexao({ status, onClick }: { status: StatusWhatsapp | null; o
 // Configurações > WhatsApp (ConfigWhatsApp, abaixo).
 export function PaginaWhatsApp({ sessao, onAtualizarResumo }: { sessao: SessaoRito; onAtualizarResumo: () => void }) {
   const { status, erro, setErro } = useStatusWhatsapp(true);
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   return (
     <Pagina>
       <Topo titulo="WhatsApp" lado={<SituacaoConexao status={status} onClick={ehDono ? () => abrirConfigWhatsApp('conexao') : undefined} />} />
@@ -175,7 +175,7 @@ export function PaginaWhatsApp({ sessao, onAtualizarResumo }: { sessao: SessaoRi
 
 /** Configurações > WhatsApp: número do escritório (provedor), secretária e IA do assistente */
 export function ConfigWhatsApp({ sessao, abaInicial = 'conexao' }: { sessao: SessaoRito; abaInicial?: Aba }) {
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   const [aba, setAba] = useState<Aba>(abaInicial);
   useEffect(() => setAba(abaInicial), [abaInicial]);
   const { status, erro, setErro, carregar } = useStatusWhatsapp(aba !== 'conexao');
@@ -690,8 +690,7 @@ function AbaIa(props: {
                     {mesmo && ia.chave ? `(atual: ${ia.chave})` : '(nenhuma salva)'}
                   </span>
                 </label>
-                <input
-                  type="password"
+                <InputSenha
                   autoComplete="off"
                   value={chave}
                   onChange={(e) => setChave(e.target.value)}
@@ -962,7 +961,7 @@ function ContaClaude(props: {
     }
   }
   async function sair() {
-    if (!window.confirm('Sair da conta da Claude? O Claude Code continua logado no servidor; só o Rito deixa de usar.')) return;
+    if (!window.confirm('Sair da conta da Claude? O Claude Code continua logado no servidor; só o SisJur deixa de usar.')) return;
     setOcupado(true);
     try {
       await whatsappApi.sairContaClaude();

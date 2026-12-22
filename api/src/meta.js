@@ -17,7 +17,7 @@
 import crypto from 'node:crypto';
 import { banco, comConta, linha, linhas, query } from './db.js';
 import { falha } from './http.js';
-import { exigirDono, exigirJuridico } from './auth.js';
+import { ehAdmin, exigirDono, exigirJuridico } from './auth.js';
 import { cifrar, decifrar, CONTEXTO, podeGuardarSegredos } from './segredos.js';
 import { assinaturaMetaValida } from './wa-provedores.js';
 
@@ -340,7 +340,7 @@ export async function campanhas(cfg, dias, { fetchFn } = {}) {
         aviso = e.message;
       }
     }
-  } else aviso = 'Sem conta de anúncios configurada: aparecem só os leads que chegaram ao Rito.';
+  } else aviso = 'Sem conta de anúncios configurada: aparecem só os leads que chegaram ao SisJur.';
   const ids = new Set([...daMeta.map((x) => x.campanha_id), ...doRito.map((x) => x.campanha_id || 'sem')]);
   const linhasRes = [...ids].map((id) => {
     const mt = daMeta.find((x) => x.campanha_id === id);
@@ -376,7 +376,7 @@ export async function rotasMeta(req, caminho, corpo, u, params, { fetchFn } = {}
   if (caminho === '/api/meta' && m === 'GET') {
     exigirJuridico(u);
     const r = await linhaMeta();
-    const dono = u.papel === 'dono';
+    const dono = ehAdmin(u);
     return [200, { ...apresentar(r), webhook_url: dono ? urlWebhook(r?.webhook_token) : null, verify_token: dono ? r?.verify_token ?? null : null,
       url_publica: !!process.env.RITO_URL_PUBLICA }];
   }
@@ -384,7 +384,7 @@ export async function rotasMeta(req, caminho, corpo, u, params, { fetchFn } = {}
   if (caminho === '/api/meta' && m === 'PUT') {
     exigirDono(u);
     if (u.via_token) falha(403, 'Configure a Meta com login, não com token de API.');
-    if (!podeGuardarSegredos()) falha(409, 'O servidor não tem RITO_CHAVE_SEGREDOS: sem ela o Rito não guarda token nem App Secret.');
+    if (!podeGuardarSegredos()) falha(409, 'O servidor não tem RITO_CHAVE_SEGREDOS: sem ela o SisJur não guarda token nem App Secret.');
     const antes = await linhaMeta();
     const k = CONTEXTO.meta(u.conta_id);
     const mud = {};

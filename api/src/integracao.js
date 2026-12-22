@@ -10,6 +10,7 @@
 //   3. Mensagem que o painel pegou e não confirmou em 2 minutos volta para a fila.
 // A chave dá acesso só a essas rotas e só ao escritório dela. Fica guardada como SHA-256; dá para revogar.
 import crypto from 'node:crypto';
+import { ehAdmin } from './auth.js';
 import { banco, comConta, linha, linhas, query } from './db.js';
 import { falha, texto } from './http.js';
 import { jidDoTelefone, numeroDoJid, soDigitos } from './whatsapp.js';
@@ -21,7 +22,7 @@ const REENTREGA_MS = 2 * 60000;
 // ---------- chaves (o responsável administra, com login) ----------
 export async function rotasIntegracoes(req, caminho, corpo, u) {
   if (!caminho.startsWith('/api/integracoes')) return null;
-  if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório administra as integrações.');
+  if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório administra as integrações.');
   let r;
   if (caminho === '/api/integracoes' && req.method === 'GET') {
     const lista = await linhas(`SELECT id, nome, fim, criado_em, ultimo_uso, revogada_em FROM integracoes WHERE conta_id = $1 ORDER BY id DESC`, [u.conta_id]);

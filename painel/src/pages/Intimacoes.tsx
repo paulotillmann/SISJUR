@@ -689,7 +689,7 @@ function ModalPrazo({
             <span>{erroLocal}</span>
           </div>
         )}
-        <p className="text-[11px] text-neutral-500">Vencimento estimado pelo calendário do Rito: confira no tribunal.</p>
+        <p className="text-[11px] text-neutral-500">Vencimento estimado pelo calendário do SisJur: confira no tribunal.</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={aoFechar} className={botaoSecundario}>
             Cancelar
@@ -823,7 +823,7 @@ function AbaOabs({
   setErro: Avisar;
 }) {
   const podeAdvogar = sessao.permissoes.advogado;
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   const [oabs, setOabs] = useState<OabMonitorada[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [nova, setNova] = useState(sessao.usuario.oab ?? '');

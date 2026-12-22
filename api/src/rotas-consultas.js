@@ -3,7 +3,7 @@
 //   número, agrupada por processo, com registro de quem consultou) · nome de cliente monitorado (novos processos).
 import { linha, linhas, query } from './db.js';
 import { falha, texto, inteiro, data, booleano } from './http.js';
-import { exigirJuridico, exigirAdvogado, excedeu } from './auth.js';
+import { ehAdmin, exigirJuridico, exigirAdvogado, excedeu } from './auth.js';
 import { consultarComunicacoes, ErroDjen } from './djen.js';
 import { lerNumeroCnj } from './cnj.js';
 import { somarDias, diasEntre, hoje as hojeLocal } from './datas.js';
@@ -76,7 +76,7 @@ export async function rotasConsultas(req, caminho, corpo, u, params) {
   }
   if (caminho === '/api/consultas' && m === 'GET') {
     exigirJuridico(u);
-    const todos = u.papel === 'dono' && params.get('de') === 'todos';
+    const todos = ehAdmin(u) && params.get('de') === 'todos';
     return [200, { consultas: await linhas(`SELECT c.id, c.tipo, c.termo, c.periodo_de, c.periodo_ate, c.resultados, c.criado_em, us.nome AS usuario
       FROM consultas_registro c LEFT JOIN usuarios us ON us.id = c.usuario_id
       WHERE ($1::boolean OR c.usuario_id = $2) ORDER BY c.id DESC LIMIT 200`, [todos, u.id]) }];

@@ -31,7 +31,7 @@ export function FaturamentoRevisao({ sessao, onAbrirCaso, onAviso, onErro }: Pro
   const [selecionados, setSelecionados] = useState<Set<number>>(new Set());
   const [acao, setAcao] = useState<Acao>(null);
   const [unidade, setUnidade] = useState(1);
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   const erro = (e: unknown, padrao: string) => onErro(e instanceof ErroApi ? e.message : padrao);
 
   async function carregar() {

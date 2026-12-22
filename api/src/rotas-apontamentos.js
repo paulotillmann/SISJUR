@@ -4,6 +4,7 @@
 // Quem vê: as próprias horas; com aprovar_horas, também as dos casos em que é responsável;
 // com aprovar_horas_todos ou faturar (e o dono), todas. Valores em R$ só com gerir_cobranca ou faturar.
 // O valor da hora é congelado no lançamento (resolverValorHora); só muda se a data mudar.
+import { ehAdmin } from './auth.js';
 import { linha, linhas, query, transacao } from './db.js';
 import { data, falha, inteiro, opcao, texto } from './http.js';
 import { hoje } from './datas.js';
@@ -24,7 +25,7 @@ export async function escopoDe(u) {
     lancarPorOutros: p.has('aprovar_horas_todos'),
     aprovaTodos: p.has('aprovar_horas_todos'),
     aprovaResponsavel: p.has('aprovar_horas'),
-    dono: u.papel === 'dono',
+    dono: ehAdmin(u),
   };
 }
 

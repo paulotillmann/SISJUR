@@ -1,4 +1,5 @@
 // Ajustes do escritório: limites do Radar e feriados locais (usados na contagem de prazos).
+import { ehAdmin } from './auth.js';
 import { linha, query, FUSO } from './db.js';
 import { falha } from './http.js';
 import { LIMITES_PADRAO } from './urgencia.js';
@@ -18,7 +19,7 @@ export async function rotasAjustes(req, caminho, corpo, u) {
   if (caminho !== '/api/ajustes') return null;
   if (req.method === 'GET') return [200, { ...(await lerAjustes()), padrao: { limites: LIMITES_PADRAO } }];
   if (req.method === 'PUT') {
-    if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório muda os ajustes.');
+    if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório muda os ajustes.');
     const atual = await lerAjustes();
     const limites = { ...atual.limites };
     for (const [k, v] of Object.entries(corpo.limites || {})) {

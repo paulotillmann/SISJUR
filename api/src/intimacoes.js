@@ -104,7 +104,7 @@ export async function consultarOab(contaId, oabId, { fetchFn, manual = false } =
     await query(`UPDATE oabs_monitoradas SET consultado_em = now(), falhas_seguidas = 0,
         ultimo_erro = $3, ultima_data = CASE WHEN $4 THEN $2::date ELSE GREATEST(ultima_data, $6::date) END,
         proxima_consulta = now() + make_interval(hours => $5) WHERE id = $1`,
-    [o.id, hoje, r.completo ? null : 'Mais de 1.000 comunicações num único dia: parte ficou de fora. Avise a equipe do Rito.', r.completo, HORAS_ENTRE_CONSULTAS, r.ate ?? null]);
+    [o.id, hoje, r.completo ? null : 'Mais de 1.000 comunicações num único dia: parte ficou de fora. Avise a equipe do SisJur.', r.completo, HORAS_ENTRE_CONSULTAS, r.ate ?? null]);
     return { ok: true, ...g, completo: r.completo };
   });
 }

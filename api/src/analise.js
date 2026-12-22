@@ -25,7 +25,7 @@ const PARADO_DIAS = 90;
 
 export const _faseParaTeste = (eventos, p) => fase(eventos, p);
 function fase(eventos, p) {
-  if (p.arquivado_em) return { codigo: 'arquivado', rotulo: 'Arquivado no Rito (não é mais monitorado)' };
+  if (p.arquivado_em) return { codigo: 'arquivado', rotulo: 'Arquivado no SisJur (não é mais monitorado)' };
   // a ordem importa: processo baixado e depois reaberto (cumprimento de sentença) não está "baixado"
   const rel = eventos.filter((e) => e.relevante); // mais recente primeiro
   const pos = (t) => rel.findIndex((e) => e.tipo === t);

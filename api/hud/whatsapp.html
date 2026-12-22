@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rito · WhatsApp</title>
+<title>SisJur · WhatsApp</title>
 <!-- Tela de TESTE do WhatsApp (servida em /whatsapp só fora de produção). Visual: tema creme + índigo, Space Grotesk,
      três colunas (categorias, conversas, conversa). Tudo que vem da API entra com textContent. -->
 <style>
@@ -243,7 +243,7 @@
 
       <div class="cartao" id="cartao-integ">
         <h2><svg class="ic" viewBox="0 0 24 24" style="color:var(--primaria)"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg> Integração com o painel</h2>
-        <div class="nota" style="border:0;margin:0;padding:0">Com o número conectado no painel do escritório (WAHA), o painel usa esta chave para repassar as mensagens ao Rito e buscar o que enviar. A chave aparece uma vez.</div>
+        <div class="nota" style="border:0;margin:0;padding:0">Com o número conectado no painel do escritório (WAHA), o painel usa esta chave para repassar as mensagens ao SisJur e buscar o que enviar. A chave aparece uma vez.</div>
         <div id="integ-lista" style="margin-top:8px"></div>
         <div class="acoes"><button class="botao primario" id="integ-criar">Gerar chave</button></div>
         <div class="resultado oculto" id="integ-nova"></div>
@@ -575,7 +575,7 @@ async function desenharContaClaude() {
         el('div', {}, el('b', {}, 'Conta conectada'), el('small', {}, (status && status.detalhe) || (conta.plano ? `plano ${conta.plano}` : '')))),
       el('div', { class: 'linha', style: 'margin-top:8px' }, 'Modelo:', sel),
       el('div', { class: 'acoes' }, el('button', { class: 'botao fantasma perigo', onclick: async () => {
-        if (!confirm('Sair da conta da Claude? O Claude Code continua logado no servidor; só o Rito deixa de usar.')) return;
+        if (!confirm('Sair da conta da Claude? O Claude Code continua logado no servidor; só o SisJur deixa de usar.')) return;
         await api('POST', '/api/whatsapp/ia/conta-claude/sair'); toast('Conta desconectada'); carregarIa();
       } }, 'Sair da conta')));
     return;
@@ -620,7 +620,7 @@ async function carregarIntegracoes() {
   const l = r.dados.integracoes.filter((i) => !i.revogada_em);
   $('#integ-lista').replaceChildren(l.length ? el('table', {}, el('tr', {}, ...['nome', 'chave', 'último uso', ''].map((t) => el('th', {}, t))),
     ...l.map((i) => el('tr', {}, el('td', {}, i.nome), el('td', { class: 'mono' }, i.chave), el('td', {}, i.ultimo_uso ? relativo(i.ultimo_uso) : 'nunca'),
-      el('td', {}, el('button', { class: 'botao fantasma perigo', onclick: async () => { if (!confirm('Revogar esta chave? O painel deixa de falar com o Rito.')) return; await api('DELETE', `/api/integracoes/${i.id}`); carregarIntegracoes(); } }, 'revogar')))))
+      el('td', {}, el('button', { class: 'botao fantasma perigo', onclick: async () => { if (!confirm('Revogar esta chave? O painel deixa de falar com o SisJur.')) return; await api('DELETE', `/api/integracoes/${i.id}`); carregarIntegracoes(); } }, 'revogar')))))
     : el('div', { class: 'vazio-lista', style: 'padding:8px 0;text-align:left' }, 'Nenhuma chave ativa.'));
 }
 $('#integ-criar').onclick = async () => {

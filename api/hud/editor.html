@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rito · Peças</title>
+<title>SisJur · Peças</title>
 <!-- Editor de peças (TESTE, servido em /editor só fora de produção). A folha segue as preferências do escritório
      (ABNT: A4, margens, fonte, entrelinha, recuo, citação longa). O conteúdo vai para a API como documento JSON
      (blocos e trechos), nunca como HTML. -->
@@ -210,7 +210,7 @@
       <h3>Campos a preencher</h3>
       <div id="campos"></div>
       <button class="botao" id="b-preencher" style="margin-top:8px">Preencher de novo com os dados do processo</button>
-      <p class="dica">Os trechos em amarelo são campos que o Rito não sabe (ex.: parte contrária). Preencha aqui ou direto no texto.</p>
+      <p class="dica">Os trechos em amarelo são campos que o SisJur não sabe (ex.: parte contrária). Preencha aqui ou direto no texto.</p>
     </div>
     <div class="painel oculto" data-painel="versoes"><div id="versoes"></div></div>
     <div class="painel oculto" data-painel="formato">
@@ -540,7 +540,7 @@ async function carregarVersoes() {
   if (!atual) return;
   const r = await api('GET', `/api/pecas/${atual.id}/versoes`); if (!r.ok) return;
   const vs = r.dados.versoes;
-  $('#versoes').replaceChildren(el('p', { class: 'dica' }, `Versão atual: ${r.dados.atual}. O Rito guarda uma versão a cada 5 minutos de edição e sempre que outra pessoa edita.`),
+  $('#versoes').replaceChildren(el('p', { class: 'dica' }, `Versão atual: ${r.dados.atual}. O SisJur guarda uma versão a cada 5 minutos de edição e sempre que outra pessoa edita.`),
     ...(vs.length ? vs.map((v) => el('div', { class: 'versao' }, el('div', {}, el('b', {}, `v${v.versao}`), ' ', el('small', {}, `${quando(v.criado_em)}${v.autor ? ` · ${v.autor}` : ''}`)),
       el('button', { class: 'botao', onclick: () => restaurar(v.versao) }, 'Restaurar'))) : [el('div', { class: 'vazio' }, 'Ainda não há versões anteriores.')]));
 }

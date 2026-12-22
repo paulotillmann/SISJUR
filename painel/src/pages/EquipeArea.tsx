@@ -36,7 +36,7 @@ export function PaginaEquipeArea({ sessao, secao }: { sessao: SessaoRito; secao:
         </div>
         <div className="k-config-corpo">
           {atual === 'equipes' && <EquipesDoEscritorio sessao={sessao} alvoAcoes={alvo} />}
-          {atual === 'equipe' && admin && <PaginaEquipe key="e" alvoAcoes={alvo} alvoMeio={meio} />}
+          {atual === 'equipe' && admin && <PaginaEquipe key="e" alvoAcoes={alvo} alvoMeio={meio} usuarioAtualId={sessao.usuario.id} podeAlterarSenha={admin} />}
           {atual === 'cargos' && admin && <CargosDoEscritorio key="c" alvoAcoes={alvo} />}
           {atual === 'auditoria' && admin && <PaginaAuditoria key="a" alvoAcoes={alvo} alvoMeio={meio} />}
         </div>

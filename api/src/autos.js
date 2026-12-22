@@ -259,7 +259,7 @@ export async function rotasAutos(req, caminho, corpo, u, _params, { fetchFn, bai
 
   const p = await linha('SELECT id, numero_limpo, tribunal, nivel_sigilo FROM processos WHERE id = $1', [Number(r[1])]);
   if (!p) falha(404, 'Processo não encontrado.');
-  if (Number(p.nivel_sigilo) > 0) falha(403, 'Processo em segredo de justiça: o Rito não lê os documentos. Consulte no PJe.');
+  if (Number(p.nivel_sigilo) > 0) falha(403, 'Processo em segredo de justiça: o SisJur não lê os documentos. Consulte no PJe.');
   const lista = await linhas(`SELECT id_documento, tipo, descricao, data_hora, mimetype, nivel_sigilo FROM processo_documentos
     WHERE processo_id = $1 AND COALESCE(nivel_sigilo, 0) = 0 ORDER BY data_hora DESC NULLS LAST`, [p.id]);
   if (!lista.length) falha(409, 'Ainda não há lista de documentos deste processo: consulte o processo pelo MNI antes.');
@@ -315,7 +315,7 @@ export async function rotasAutos(req, caminho, corpo, u, _params, { fetchFn, bai
         guardar(chave, paginas);
       }
       info.paginas = paginas.length;
-      if (!paginas.some((x) => x.trim().length > 20)) { lidos.push({ ...info, situacao: 'escaneado', erro: 'Documento escaneado, sem texto: o Rito não faz OCR.' }); continue; }
+      if (!paginas.some((x) => x.trim().length > 20)) { lidos.push({ ...info, situacao: 'escaneado', erro: 'Documento escaneado, sem texto: o SisJur não faz OCR.' }); continue; }
       lidos.push(info);
       trechos = trechos.concat(partirEmTrechos(d, paginas));
     }

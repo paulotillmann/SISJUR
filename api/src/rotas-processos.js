@@ -2,7 +2,7 @@
 // Secretaria: vê número, tribunal e clientes do processo; NÃO vê movimentações, anotações nem prazos.
 import { linha, linhas, query, transacao, FUSO } from './db.js';
 import { falha, texto, inteiro, opcao, booleano, data, ErroHttp } from './http.js';
-import { ehJuridico, exigirJuridico, exigirAdvogado, exigirMembro } from './auth.js';
+import { ehAdmin, ehJuridico, exigirJuridico, exigirAdvogado, exigirMembro } from './auth.js';
 import { lerNumeroCnj, SEGMENTOS } from './cnj.js';
 import { sincronizarEmSegundoPlano, sincronizando, estadoMonitor } from './monitor.js';
 import { sugerirPrazo, classificar } from './movimentos.js';
@@ -409,12 +409,12 @@ export async function rotasProcessos(req, caminho, corpo, u, params) {
     if (!p) falha(404, 'Processo não encontrado.');
     const acessos = await linhas(`SELECT us.id, us.nome, us.papel,
         CASE WHEN us.id = $2 THEN 'responsavel' WHEN a.origem IS NOT NULL THEN a.origem
-             WHEN us.papel = 'dono' OR us.acesso_processos = 'todos' THEN 'todos' END AS motivo,
+             WHEN us.papel IN ('dono', 'administrador') OR us.acesso_processos = 'todos' THEN 'todos' END AS motivo,
         a.concedido_por, cp.nome AS concedido_por_nome, a.criado_em, a.mensagem
       FROM usuarios us LEFT JOIN processo_acessos a ON a.processo_id = $1 AND a.usuario_id = us.id
       LEFT JOIN usuarios cp ON cp.id = a.concedido_por
       WHERE us.conta_id = $3 AND us.ativo AND us.papel <> 'secretaria'
-        AND (us.id = $2 OR a.origem IS NOT NULL OR us.papel = 'dono' OR us.acesso_processos = 'todos')
+        AND (us.id = $2 OR a.origem IS NOT NULL OR us.papel IN ('dono', 'administrador') OR us.acesso_processos = 'todos')
       ORDER BY us.nome`, [p.id, p.responsavel_id, u.conta_id]);
     return [200, { acessos }];
   }
@@ -426,7 +426,7 @@ export async function rotasProcessos(req, caminho, corpo, u, params) {
     if (para === u.id) falha(400, 'O processo já é seu.');
     const alvo = await linha(`SELECT id, nome, papel FROM usuarios WHERE id = $1 AND conta_id = $2 AND ativo`, [para, u.conta_id]);
     if (!alvo) falha(404, 'Advogado não encontrado na equipe.');
-    if (!['dono', 'advogado'].includes(alvo.papel)) falha(400, 'Compartilhe com um advogado. Para estagiário, o responsável libera em Equipe.');
+    if (!['dono', 'administrador', 'advogado'].includes(alvo.papel)) falha(400, 'Compartilhe com um advogado. Para estagiário, o responsável libera em Equipe.');
     const mensagem = texto(corpo.mensagem, { campo: 'a mensagem', max: 500 });
     const novo = await linha(`INSERT INTO processo_acessos (processo_id, usuario_id, origem, concedido_por, mensagem)
       VALUES ($1, $2, 'compartilhado', $3, $4)
@@ -439,7 +439,7 @@ export async function rotasProcessos(req, caminho, corpo, u, params) {
     exigirAdvogado(u);
     const a = await linha(`SELECT * FROM processo_acessos WHERE processo_id = $1 AND usuario_id = $2 AND origem = 'compartilhado'`, [Number(r[1]), Number(r[2])]);
     if (!a) falha(404, 'Compartilhamento não encontrado.');
-    if (u.papel !== 'dono' && a.concedido_por !== u.id && a.usuario_id !== u.id) falha(403, 'Só quem compartilhou (ou o responsável pelo escritório) desfaz.');
+    if (!ehAdmin(u) && a.concedido_por !== u.id && a.usuario_id !== u.id) falha(403, 'Só quem compartilhou (ou o responsável pelo escritório) desfaz.');
     await query('DELETE FROM processo_acessos WHERE processo_id = $1 AND usuario_id = $2', [a.processo_id, a.usuario_id]);
     return [200, { ok: true }];
   }

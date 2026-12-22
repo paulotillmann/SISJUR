@@ -290,17 +290,17 @@ function estilosXml(cfg) {
   const sz = Math.round(cfg.tamanho * 2);
   const linha = Math.round(240 * cfg.entrelinha);
   const fonte = `<w:rFonts w:ascii="${esc(cfg.fonte)}" w:hAnsi="${esc(cfg.fonte)}" w:cs="${esc(cfg.fonte)}" w:eastAsia="${esc(cfg.fonte)}"/>`;
-  const titulo = (n, tam) => `<w:style w:type="paragraph" w:styleId="Titulo${n}"><w:name w:val="Título ${n} (Rito)"/><w:basedOn w:val="Normal"/><w:next w:val="Corpo"/><w:qFormat/>`
+  const titulo = (n, tam) => `<w:style w:type="paragraph" w:styleId="Titulo${n}"><w:name w:val="Título ${n} (SisJur)"/><w:basedOn w:val="Normal"/><w:next w:val="Corpo"/><w:qFormat/>`
     + `<w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120" w:line="${linha}" w:lineRule="auto"/><w:jc w:val="left"/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/>${n === 1 ? '<w:caps/>' : ''}<w:sz w:val="${tam}"/></w:rPr></w:style>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles ${W}>`
     + `<w:docDefaults><w:rPrDefault><w:rPr>${fonte}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault>`
     + `<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="${linha}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
     + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
-    + `<w:style w:type="paragraph" w:styleId="Corpo"><w:name w:val="Corpo do texto (Rito)"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="120" w:line="${linha}" w:lineRule="auto"/><w:ind w:firstLine="${twip(cfg.recuo_cm)}"/><w:jc w:val="both"/></w:pPr></w:style>`
+    + `<w:style w:type="paragraph" w:styleId="Corpo"><w:name w:val="Corpo do texto (SisJur)"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="120" w:line="${linha}" w:lineRule="auto"/><w:ind w:firstLine="${twip(cfg.recuo_cm)}"/><w:jc w:val="both"/></w:pPr></w:style>`
     + titulo(1, sz) + titulo(2, sz) + titulo(3, sz)
-    + `<w:style w:type="paragraph" w:styleId="Citacao"><w:name w:val="Citação longa (Rito)"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="120" w:after="240" w:line="240" w:lineRule="auto"/><w:ind w:left="${twip(cfg.citacao.recuo_cm)}"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="${Math.round(cfg.citacao.tamanho * 2)}"/><w:szCs w:val="${Math.round(cfg.citacao.tamanho * 2)}"/></w:rPr></w:style>`
-    + `<w:style w:type="paragraph" w:styleId="Lista"><w:name w:val="Lista (Rito)"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="80" w:line="${linha}" w:lineRule="auto"/><w:ind w:left="${twip(cfg.recuo_cm)}"/><w:jc w:val="both"/></w:pPr></w:style>`
-    + '<w:style w:type="paragraph" w:styleId="Cabecalho"><w:name w:val="Cabeçalho (Rito)"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style>'
+    + `<w:style w:type="paragraph" w:styleId="Citacao"><w:name w:val="Citação longa (SisJur)"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="120" w:after="240" w:line="240" w:lineRule="auto"/><w:ind w:left="${twip(cfg.citacao.recuo_cm)}"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="${Math.round(cfg.citacao.tamanho * 2)}"/><w:szCs w:val="${Math.round(cfg.citacao.tamanho * 2)}"/></w:rPr></w:style>`
+    + `<w:style w:type="paragraph" w:styleId="Lista"><w:name w:val="Lista (SisJur)"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="80" w:line="${linha}" w:lineRule="auto"/><w:ind w:left="${twip(cfg.recuo_cm)}"/><w:jc w:val="both"/></w:pPr></w:style>`
+    + '<w:style w:type="paragraph" w:styleId="Cabecalho"><w:name w:val="Cabeçalho (SisJur)"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style>'
     + '</w:styles>';
 }
 
@@ -311,7 +311,7 @@ const cabecalhoXml = (cfg) => `<?xml version="1.0" encoding="UTF-8" standalone="
 const rodapeXml = (cfg) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${W}>`
   + (cfg.rodape ? `<w:p><w:pPr><w:pStyle w:val="Cabecalho"/><w:jc w:val="center"/></w:pPr>${runs([{ x: cfg.rodape }], '<w:sz w:val="18"/>')}</w:p>` : '<w:p/>') + '</w:ftr>';
 
-export function gerarDocx(doc, cfgSalva, { titulo = 'Peça', autor = 'Rito' } = {}) {
+export function gerarDocx(doc, cfgSalva, { titulo = 'Peça', autor = 'SisJur' } = {}) {
   const cfg = mesclarConfig(cfgSalva);
   const agora = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const imagens = imagensDoDoc(doc);

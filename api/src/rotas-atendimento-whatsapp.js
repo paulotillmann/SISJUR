@@ -6,7 +6,7 @@
 // Toda leitura e escrita respeita o isolamento por escritório (RLS) e a máscara de privacidade da secretaria.
 import { linha, linhas, query } from './db.js';
 import { falha, texto, inteiro, opcao, booleano } from './http.js';
-import { ehJuridico, exigirDono, exigirAdvogado } from './auth.js';
+import { ehAdmin, ehJuridico, exigirDono, exigirAdvogado } from './auth.js';
 import * as wa from './whatsapp.js';
 import { receber, garantirSetoresPadrao, chaveTelefone, respostaMidiaDaEquipe, apresentarMensagem, ultimaMensagemVisivel } from './atendimento.js';
 import { prepararMidia, caminhoArquivo } from './wa-midia.js';
@@ -174,7 +174,7 @@ export async function rotasAtendimentoWhatsapp(req, caminho, corpo, u) {
       conexao,
       ia_ligada: cfg?.ia_ligada !== false,
       assinar_equipe: cfg?.assinar_equipe !== false,
-      eu: { id: u.id, nome: u.nome, dono: u.papel === 'dono' },
+      eu: { id: u.id, nome: u.nome, dono: ehAdmin(u) },
     }];
   }
 
@@ -459,7 +459,7 @@ export async function rotasAtendimentoWhatsapp(req, caminho, corpo, u) {
     const respostas = await linhas(`SELECT id, usuario_id, titulo, texto, categoria, atalho, usos, ultimo_uso_em,
         (usuario_id IS NULL) AS do_escritorio FROM wa_respostas_rapidas
       ORDER BY (usuario_id IS NULL), lower(COALESCE(categoria, '~')), usos DESC, lower(titulo)`);
-    return [200, { respostas, pode_editar_escritorio: u.papel === 'dono' }];
+    return [200, { respostas, pode_editar_escritorio: ehAdmin(u) }];
   }
   if (caminho === '/api/whatsapp/respostas' && m === 'POST') {
     const doEscritorio = corpo.do_escritorio === true;
@@ -536,7 +536,7 @@ export async function rotasAtendimentoWhatsapp(req, caminho, corpo, u) {
     const passos = [{ tipo: 'entrou', texto: `Mensagem recebida de ${nome} no WhatsApp.` }];
     if (setorSugerido) passos.push({ tipo: 'setor', texto: `Triagem sugeriu o setor ${setorSugerido.nome}.` });
     if (resultado.resposta?.texto) {
-      passos.push({ tipo: 'ia', texto: `Assistente do Rito respondeu automaticamente (${resultado.resposta.autor || 'modelo'}).` });
+      passos.push({ tipo: 'ia', texto: `Assistente do SisJur respondeu automaticamente (${resultado.resposta.autor || 'modelo'}).` });
     }
     if (resultado.aguardando_equipe || !resultado.resposta) {
       passos.push({ tipo: 'equipe', texto: 'Conversa encaminhada para atendimento humano na fila.' });

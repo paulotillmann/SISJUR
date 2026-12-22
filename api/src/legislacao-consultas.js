@@ -24,7 +24,7 @@ const abrirArquivo = (arquivo) => new DatabaseSync(arquivo, { readOnly: true });
 
 function lerMeta(db) {
   const versao = db.prepare('PRAGMA user_version').get().user_version;
-  if (versao !== SCHEMA) throw new Error(`Índice de legislação no schema ${versao}; o Rito lê o ${SCHEMA}. Rode npm run legislacao.`);
+  if (versao !== SCHEMA) throw new Error(`Índice de legislação no schema ${versao}; o SisJur lê o ${SCHEMA}. Rode npm run legislacao.`);
   const meta = Object.fromEntries(db.prepare('SELECT key, value FROM meta').all().map((r) => [r.key, r.value]));
   return { commit: meta.commit || null, documentos: Number(meta.documents || 0), artigos: Number(meta.articles || 0), gerado_em: meta.built_at || null };
 }

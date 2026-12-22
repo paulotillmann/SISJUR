@@ -17,7 +17,7 @@
 import crypto from 'node:crypto';
 import { linha, linhas, query, transacao } from './db.js';
 import { falha, texto as validarTexto, inteiro } from './http.js';
-import { exigirJuridico, exigirAdvogado } from './auth.js';
+import { ehAdmin, exigirJuridico, exigirAdvogado } from './auth.js';
 import { consultarProcessoMni, ErroMni } from './mni.js';
 import { fusoDoTribunal, comVagaMni, comPrazo } from './mni-gravar.js';
 import { iaConfiavel } from './analise.js';
@@ -118,7 +118,7 @@ const COLUNAS_D = COLUNAS.map((c) => `d.${c}`).join(', ');
 export async function salvarDecisao(u, meta, paginasBrutas) {
   const paginas = paginasBrutas.map(mascararDocumentos);
   const texto = paginas.join(SEPARADOR);
-  if (texto.replace(/\s/g, '').length < 40) falha(422, 'Documento sem texto (escaneado?): o Rito não faz OCR.');
+  if (texto.replace(/\s/g, '').length < 40) falha(422, 'Documento sem texto (escaneado?): o SisJur não faz OCR.');
   if (texto.length > MAX_TEXTO) falha(413, 'Documento grande demais para o acervo.');
   const tipo = meta.tipo && ['sentenca', 'acordao', 'decisao', 'despacho', 'outro'].includes(meta.tipo) ? meta.tipo : tipoDoAto(meta.titulo);
   const em = ementaDoTexto(texto);
@@ -428,7 +428,7 @@ export async function rotasAcervo(req, caminho, corpo, u, params, { fetchFn, bai
     }
     if (m === 'DELETE') {
       exigirAdvogado(u);
-      if (d.adicionado_por !== u.id && u.papel !== 'dono') falha(403, 'Só quem guardou a decisão ou o responsável pelo escritório tira do acervo.');
+      if (d.adicionado_por !== u.id && !ehAdmin(u)) falha(403, 'Só quem guardou a decisão ou o responsável pelo escritório tira do acervo.');
       await query('DELETE FROM acervo_decisoes WHERE id = $1', [d.id]);
       const { registrarAuditoria } = await import('./auditoria.js');
       await registrarAuditoria({ usuario: u, acao: 'acervo.remover', entidade: 'acervo_decisoes', entidadeId: d.id,

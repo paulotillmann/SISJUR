@@ -7,6 +7,7 @@
 // Entrou na equipe, entrou na sala; saiu, sai junto. O texto fica cifrado no banco (AES-256-GCM, src/segredos.js,
 // com o contexto da sala: copiar a linha para outra sala ou escritório não abre). A auditoria registra que houve
 // mensagem, nunca o conteúdo. Até 30 mensagens por minuto por pessoa; a própria mensagem some até 15 min depois.
+import { ehAdmin } from './auth.js';
 import { linha, linhas, query } from './db.js';
 import { falha, texto, inteiro } from './http.js';
 import { cifrar, decifrar, podeGuardarSegredos } from './segredos.js';
@@ -24,7 +25,7 @@ function salaDireta(a, b) {
 }
 
 async function equipesDe(u) {
-  if (u.papel === 'dono') return linhas('SELECT id, nome, cor FROM wa_setores WHERE ativo ORDER BY ordem, id');
+  if (ehAdmin(u)) return linhas('SELECT id, nome, cor FROM wa_setores WHERE ativo ORDER BY ordem, id');
   return linhas(`SELECT s.id, s.nome, s.cor FROM wa_setores s JOIN equipe_membros m ON m.setor_id = s.id
     WHERE m.usuario_id = $1 AND s.ativo ORDER BY s.ordem, s.id`, [u.id]);
 }

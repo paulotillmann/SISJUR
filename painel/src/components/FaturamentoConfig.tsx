@@ -268,7 +268,7 @@ function Tabelas({ categorias, onAviso, onErro }: { categorias: Categoria[]; onA
 
 function Equipe({ sessao, categorias, onAviso, onErro }: { sessao: SessaoRito; categorias: Categoria[]; onAviso: (m: string) => void; onErro: (e: unknown) => void }) {
   const [equipe, setEquipe] = useState<PessoaFaturamento[]>([]);
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   const recarregar = () => cobrancaApi.equipe().then((r) => setEquipe(r.equipe.filter((p) => p.ativo))).catch(onErro);
   useEffect(() => {
     void recarregar();
@@ -317,7 +317,7 @@ function Equipe({ sessao, categorias, onAviso, onErro }: { sessao: SessaoRito; c
                 </td>
                 {(Object.keys(ROTULO_PERMISSAO) as PermissaoFaturamento[]).map((k) => {
                   const tem = p.permissoes_extras.includes(k);
-                  const travado = !ehDono || p.papel === 'dono';
+                  const travado = !ehDono || p.papel === 'dono' || p.papel === 'administrador';
                   return (
                     <td key={k} className="py-2 pr-3 text-center">
                       <input

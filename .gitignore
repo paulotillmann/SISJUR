@@ -48,3 +48,8 @@ api/dados/
 backups/
 *.ritobkp
 *.ritobkp.*.parcial
+
+# Cache e estado local do Wrangler (Cloudflare)
+.wrangler/
+.dev.vars
+.dev.vars.*

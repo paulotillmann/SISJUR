@@ -18,7 +18,7 @@ const REGIMES = ['por_hora', 'fixo', 'por_processo'];
 const MAX_CENTAVOS = 1000000000;
 
 export async function permissoesDe(u) {
-  if (u.papel === 'dono') return new Set(PERMISSOES_EXTRAS);
+  if (u.papel === 'dono' || u.papel === 'administrador') return new Set(PERMISSOES_EXTRAS);
   const r = await linha('SELECT permissoes_extras FROM usuarios WHERE id = $1', [u.id]);
   return new Set(r?.permissoes_extras || []);
 }
@@ -239,7 +239,7 @@ export async function rotasCobranca(req, caminho, corpo, u, params) {
     await exigirPermissao(u, 'gerir_cobranca');
     const equipe = await linhas(
       `SELECT us.id, us.nome, us.papel, us.ativo, us.categoria_id, c.nome AS categoria_nome,
-         CASE WHEN us.papel = 'dono' THEN $1::text[] ELSE us.permissoes_extras END AS permissoes_extras
+         CASE WHEN us.papel IN ('dono', 'administrador') THEN $1::text[] ELSE us.permissoes_extras END AS permissoes_extras
        FROM usuarios us LEFT JOIN categorias_profissionais c ON c.id = us.categoria_id
        WHERE us.conta_id = $2 ORDER BY us.ativo DESC, us.nome`,
       [PERMISSOES_EXTRAS, u.conta_id],
@@ -263,7 +263,7 @@ export async function rotasCobranca(req, caminho, corpo, u, params) {
       if (!Array.isArray(corpo.permissoes_extras)) falha(400, 'permissoes_extras precisa ser uma lista.');
       const p = [...new Set(corpo.permissoes_extras)];
       for (const x of p) if (!PERMISSOES_EXTRAS.includes(x)) falha(400, `Permissão inválida (use: ${PERMISSOES_EXTRAS.join(', ')}).`);
-      if (alvo.papel === 'dono') falha(400, 'O responsável pelo escritório já tem todas as permissões.');
+      if (alvo.papel === 'dono' || alvo.papel === 'administrador') falha(400, 'Este papel já tem todas as permissões.');
       vals.push(p); sets.push(`permissoes_extras = $${vals.length}::text[]`);
     }
     if (!sets.length) falha(400, 'Nada para alterar.');

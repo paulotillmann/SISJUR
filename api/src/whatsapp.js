@@ -66,7 +66,7 @@ export async function conectarSimulador(contaId) {
   if ((await provedorDaConta(contaId)).modo !== 'simulador') throw Object.assign(new Error('Simulador desligado neste escritório.'), { status: 409 });
   const c = estado(contaId);
   if (c.situacao === 'conectado') return retrato(contaId, 'simulador');
-  Object.assign(c, { situacao: 'conectado', numero: '5500000000000', nome: 'Simulador do Rito', qrPng: null, erro: null });
+  Object.assign(c, { situacao: 'conectado', numero: '5500000000000', nome: 'Simulador do SisJur', qrPng: null, erro: null });
   await gravar(contaId, c);
   return retrato(contaId, 'simulador');
 }
@@ -163,7 +163,7 @@ async function conectarQr(contaId) {
   c.erro = null;
   fs.mkdirSync(pastaSessao(contaId), { recursive: true, mode: 0o700 }); // credenciais do WhatsApp: só o dono do processo
   const { state, saveCreds } = await B.authArquivos(pastaSessao(contaId));
-  const sock = B.criar({ auth: state, logger: MUDO, printQRInTerminal: false, browser: B.navegador?.ubuntu ? B.navegador.ubuntu('Rito') : undefined, markOnlineOnConnect: false, syncFullHistory: false });
+  const sock = B.criar({ auth: state, logger: MUDO, printQRInTerminal: false, browser: B.navegador?.ubuntu ? B.navegador.ubuntu('SisJur') : undefined, markOnlineOnConnect: false, syncFullHistory: false });
   c.sock = sock;
   // nenhum evento da biblioteca derruba a API (gravar credenciais numa pasta já apagada, erro de arquivo no Windows...)
   sock.ev.on('creds.update', () => Promise.resolve(saveCreds()).catch((e) => { c.erro = `Credenciais do WhatsApp: ${e.message}`; }));
@@ -235,7 +235,7 @@ function retrato(contaId, modo = provedor()) {
       : modo === 'qr'
       ? 'WhatsApp por QR (não oficial): use um número de teste; os termos do WhatsApp não permitem e o número pode ser bloqueado.'
       : modo === 'painel'
-        ? 'O número é conectado no painel do escritório (Conexões). O Rito decide as respostas e os lembretes; o painel envia.'
+        ? 'O número é conectado no painel do escritório (Conexões). O SisJur decide as respostas e os lembretes; o painel envia.'
         : 'Simulador: nada é enviado de verdade. O painel de teste faz o papel do celular do cliente.',
   };
 }
@@ -329,7 +329,7 @@ export async function consultarQr(contaId) {
     return { status: c.qrPng || c.qrTexto ? 'aguardando' : 'erro', ...retrato(contaId, modo) };
   }
   if (modo === 'simulador' && c.situacao === 'aguardando_qr' && Date.now() - c.iniciadoEm >= simuladorEscaneiaEm()) {
-    Object.assign(c, { situacao: 'conectado', numero: '5500000000000', nome: 'Simulador do Rito', qrPng: null });
+    Object.assign(c, { situacao: 'conectado', numero: '5500000000000', nome: 'Simulador do SisJur', qrPng: null });
     gravar(contaId, c);
   }
   if (c.situacao === 'conectado') return { status: 'conectado', ...retrato(contaId, modo) };
@@ -341,7 +341,7 @@ export async function consultarQr(contaId) {
 export async function sair(contaId) {
   const { modo } = await provedorDaConta(contaId);
   if (modo === 'painel') soNoPainel();
-  if (GATEWAYS.includes(modo)) throw Object.assign(new Error(modo === 'meta' ? 'Na API oficial, o número é desligado no painel da Meta.' : 'Desconecte o número no painel do gateway (o Rito não desliga a instância de lá).'), { status: 409 });
+  if (GATEWAYS.includes(modo)) throw Object.assign(new Error(modo === 'meta' ? 'Na API oficial, o número é desligado no painel da Meta.' : 'Desconecte o número no painel do gateway (o SisJur não desliga a instância de lá).'), { status: 409 });
   const c = estado(contaId);
   c.desejada = false;
   if (c.sock) {
@@ -380,7 +380,7 @@ export async function enviarTexto(contaId, jid, texto, { mensagemId = null, nume
 // Devolve { wa_id } ou lança erro (quem chama grava a falha na mensagem).
 export async function enviarMidia(contaId, jid, midia, { numeroId = null } = {}) {
   if (numeroId && !String(jid).startsWith('ig:')) return (await import('./wa-numeros.js')).enviarPeloNumero(contaId, numeroId, jid, { midia });
-  if (String(jid).startsWith('ig:')) throw Object.assign(new Error('No Instagram, por enquanto, a resposta pelo Rito é só texto: mande o arquivo pelo app do Instagram.'), { status: 409 });
+  if (String(jid).startsWith('ig:')) throw Object.assign(new Error('No Instagram, por enquanto, a resposta pelo SisJur é só texto: mande o arquivo pelo app do Instagram.'), { status: 409 });
   const { modo, cfg } = await provedorDaConta(contaId);
   if (GATEWAYS.includes(modo)) {
     const numero = numeroDoJid(jid);

@@ -17,7 +17,7 @@ import { escopoDe } from './rotas-apontamentos.js';
 import { permissoesDe } from './rotas-cobranca.js';
 import { equipeDoPedido, filtrarRadarPorEquipe } from './rotas-equipes.js';
 
-const TIPOS = ['prazo', 'intimacao', 'movimentacao', 'tarefa', 'whatsapp', 'compromisso', 'compartilhado', 'novo_processo', 'lead', 'documento', 'processo', 'faturamento'];
+const TIPOS = ['prazo', 'intimacao', 'movimentacao', 'tarefa', 'whatsapp', 'compromisso', 'compartilhado', 'novo_processo', 'lead', 'documento', 'formulario', 'processo', 'faturamento'];
 const ROTULO_TIPO_MOV = {
   intimacao: 'Intimação', citacao: 'Citação', sentenca: 'Sentença', acordao: 'Acórdão', decisao: 'Decisão',
   audiencia: 'Audiência marcada', transito: 'Trânsito em julgado', decurso: 'Decurso de prazo', baixa: 'Baixa definitiva',
@@ -284,6 +284,28 @@ export async function montarRadar(u, { de = 'eu', dias = 7, tipos = TIPOS, agora
       itens.push({ id: `processo:${p.id}`, tipo: 'processo', titulo: 'Não conseguimos atualizar este processo', processo_id: p.id,
         numero_cnj: p.numero_cnj, falhas_seguidas: p.falhas_seguidas, erro: p.ultimo_erro, desde: p.desde,
         responsavel: p.responsavel_id ? { id: p.responsavel_id, nome: p.responsavel_nome } : null, acoes: ['abrir', 'sincronizar'] });
+    }
+  }
+
+  if (quer('formulario')) {
+    const filtro = meu && juridico ? 'AND (e.criado_por = $1 OR c.responsavel_id = $1 OR c.responsavel_id IS NULL)' : '';
+    const rs = await linhas(`SELECT e.id, e.titulo, e.respondido_em, e.cliente_id, c.nome AS cliente_nome,
+        c.responsavel_id, r.nome AS responsavel_nome
+      FROM formularios_envios e
+      JOIN clientes c ON c.id = e.cliente_id
+      LEFT JOIN usuarios r ON r.id = c.responsavel_id
+      WHERE e.situacao = 'respondido' AND e.visto_em IS NULL AND ($1::int IS NOT NULL) ${filtro}
+      ORDER BY e.respondido_em DESC LIMIT ${limite}`, [u.id]);
+    for (const f of rs) {
+      itens.push({
+        id: `formulario:${f.id}`,
+        tipo: 'formulario',
+        titulo: `${f.cliente_nome} respondeu: ${f.titulo}`,
+        respondido_em: f.respondido_em,
+        cliente: { id: f.cliente_id, nome: f.cliente_nome },
+        responsavel: f.responsavel_id ? { id: f.responsavel_id, nome: f.responsavel_nome } : null,
+        acoes: ['abrir', 'visto'],
+      });
     }
   }
 

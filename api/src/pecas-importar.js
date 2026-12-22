@@ -38,7 +38,7 @@ export function lerZipSeguro(buf, { quer = () => true } = {}) {
     else if (metodo === 8) {
       try { out[nome] = zlib.inflateRawSync(dados, { maxOutputLength: Math.min(LIMITE_DESCOMPACTADO, Math.max(tam, 1) + 1024) }); }
       catch { falha(400, `Não foi possível ler "${nome}" dentro do .docx.`); }
-    } else falha(400, 'O .docx usa uma compressão que o Rito não lê.');
+    } else falha(400, 'O .docx usa uma compressão que o SisJur não lê.');
   }
   return out;
 }
@@ -220,7 +220,7 @@ export function docxParaDoc(buf) {
         const alvo = rels[parte.imagem.rid];
         const dados = alvo ? z[`word/${alvo.replace(/^\.?\//, '').replace(/^word\//, '')}`] : null;
         const med = dados ? medidasImagem(dados) : null;
-        if (!dados || !med) { avisos.add('Imagens em formato que o Rito não guarda (só PNG e JPEG) ficaram de fora.'); continue; }
+        if (!dados || !med) { avisos.add('Imagens em formato que o SisJur não guarda (só PNG e JPEG) ficaram de fora.'); continue; }
         if (dados.length > LIMITE_IMAGEM) { avisos.add('Uma imagem com mais de 1,5 MB ficou de fora: reduza e insira pelo editor.'); continue; }
         const largura = Math.max(10, Math.min(100, Math.round(((parte.imagem.cx || EMU_TEXTO * 0.6) / EMU_TEXTO) * 100)));
         const img = { t: 'imagem', src: `data:image/${med.tipo};base64,${dados.toString('base64')}`, largura };
@@ -248,7 +248,7 @@ export function docxParaDoc(buf) {
       fecharLista();
       if (nivelEstilo || (!temEstiloDeTitulo && pareceTitulo(c))) {
         // o Rito numera os títulos sozinho (I, II... ou 1, 1.1): tira a numeração digitada à mão
-        if (c[0] && NUMERACAO_MANUAL.test(c[0].x)) { c[0] = { ...c[0], x: c[0].x.replace(NUMERACAO_MANUAL, '') }; avisos.add('A numeração digitada nos títulos foi tirada: o Rito numera os títulos sozinho (Formato).'); }
+        if (c[0] && NUMERACAO_MANUAL.test(c[0].x)) { c[0] = { ...c[0], x: c[0].x.replace(NUMERACAO_MANUAL, '') }; avisos.add('A numeração digitada nos títulos foi tirada: o SisJur numera os títulos sozinho (Formato).'); }
         c = c.map(({ n, ...t }) => t).filter((t) => t.x.trim() || t.x === '\n'); // título já é negrito
         blocos.push({ t: 'titulo', nivel: Math.min(3, nivelEstilo || 1), c });
       } else if (est.citacao) blocos.push({ t: 'citacao', c });

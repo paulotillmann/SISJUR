@@ -103,7 +103,7 @@ export async function rotasEscritorio(req, caminho, corpo, u, params) {
     const hojeSql = hoje();
     // a data de hoje só entra na consulta de quem é do jurídico (prazos atrasados): sem ela, parâmetro sobrando quebra
     const iHoje = jur ? vals.push(hojeSql) : 0;
-    const lista = await linhas(`SELECT c.id, c.nome, c.tipo_pessoa, c.cpf_cnpj, c.telefone, c.email, c.responsavel_id, c.ativo, c.criado_em,
+    const lista = await linhas(`SELECT c.id, c.nome, c.tipo_pessoa, c.cpf_cnpj, c.telefone, c.email, c.whatsapp_autorizado, c.responsavel_id, c.ativo, c.criado_em,
         r.nome AS responsavel_nome
         ${jur ? `,
         (SELECT count(*) FROM processo_clientes pc JOIN processos p ON p.id = pc.processo_id

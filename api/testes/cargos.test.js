@@ -292,3 +292,27 @@ test('cronograma: modelo, conclusão pelo estagiário, datas só pelo advogado',
   assert.equal((await REC('GET', `/api/processos/${pid}/cronograma`)).status, 403);
   assert.equal((await B('GET', `/api/processos/${pid}/cronograma`)).status, 404);
 });
+
+test('equipe: criar integrante já com cargo sincroniza papel e respeita travas', async () => {
+  // cargo de recepcionista (papel_base = secretaria) sobrescreve o papel enviado
+  const novaRec = await A('POST', '/api/equipe', { nome: 'Nova Rec', email: 'novarec@cg.test', papel: 'advogado', cargo_id: ctx.cargoRec });
+  assert.equal(novaRec.status, 201, JSON.stringify(novaRec.corpo));
+  assert.equal(novaRec.corpo.usuario.papel, 'secretaria');
+  assert.equal(novaRec.corpo.usuario.cargo_id, ctx.cargoRec);
+
+  // cargo de estagiário define acesso_processos padrão como 'selecionados'
+  const novoEst = await A('POST', '/api/equipe', { nome: 'Novo Est', email: 'novoest@cg.test', cargo_id: ctx.cargoEst });
+  assert.equal(novoEst.status, 201, JSON.stringify(novoEst.corpo));
+  assert.equal(novoEst.corpo.usuario.papel, 'estagiario');
+  assert.equal(novoEst.corpo.usuario.acesso_processos, 'selecionados');
+  assert.equal(novoEst.corpo.usuario.cargo_id, ctx.cargoEst);
+
+  // administrador não aceita cargo
+  const admComCargo = await A('POST', '/api/equipe', { nome: 'Adm Erro', email: 'admerro@cg.test', papel: 'administrador', cargo_id: ctx.cargoRec });
+  assert.equal(admComCargo.status, 400);
+
+  // cargo de outro escritório é recusado com 404
+  const deB = (await B('GET', '/api/cargos')).corpo.cargos[0];
+  const outroEscritorio = await A('POST', '/api/equipe', { nome: 'Outro', email: 'outro@cg.test', cargo_id: deB.id });
+  assert.equal(outroEscritorio.status, 404);
+});

@@ -96,7 +96,7 @@ export function PaginaAssistente({ sessao }: { sessao: SessaoRito }) {
       <p className="text-[12px] opacity-60">
         Regras fixas: não passa preço nem honorários, não opina sobre o caso nem fala de chances, não pergunta o que a pessoa já contou, passa
         para a equipe quando a pessoa pede ou há urgência (marcada como urgente, sem orientar a ligar para número nenhum) e para assim que a equipe assume.
-        {sessao.usuario.papel !== 'dono' && ' Só o responsável pelo escritório altera a configuração.'}
+        {!sessao.permissoes.admin && ' Só o responsável pelo escritório altera a configuração.'}
       </p>
     </div>
   );

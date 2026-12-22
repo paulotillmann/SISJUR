@@ -17,6 +17,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { ErroApi } from '../lib/api';
+import { InputSenha } from '../ui/kit';
 import {
   conexoesApi,
   type WaConexaoStatus,
@@ -206,7 +207,7 @@ export function PaginaConexoesCanais({ embutido = false }: { embutido?: boolean 
     setOcupado(true);
     try {
       await conexoesApi.configurarWebhookNoProvedor();
-      notificar('ok', 'Webhook cadastrado no provedor: as mensagens recebidas passam a chegar no Rito.');
+      notificar('ok', 'Webhook cadastrado no provedor: as mensagens recebidas passam a chegar no SisJur.');
     } catch (err) {
       notificar('erro', err instanceof ErroApi ? err.message : 'Erro ao cadastrar o webhook no provedor.');
     } finally {
@@ -428,7 +429,7 @@ export function PaginaConexoesCanais({ embutido = false }: { embutido?: boolean 
                   {infoSelecionado.banRisk && (
                     <span className="inline-flex max-w-md items-start gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] text-amber-800">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                      Não é a API oficial: o WhatsApp pode bloquear o número. Prefira a API oficial da Meta. O Rito não
+                      Não é a API oficial: o WhatsApp pode bloquear o número. Prefira a API oficial da Meta. O SisJur não
                       se responsabiliza pelo uso indevido do WhatsApp.
                     </span>
                   )}
@@ -515,7 +516,7 @@ export function PaginaConexoesCanais({ embutido = false }: { embutido?: boolean 
                     {!status?.qr_png && status?.qr_texto && !conectado && (
                       <div className="max-w-56 rounded-2xl bg-[#faf9f6] border border-black/[0.08] p-4 text-[11px] text-neutral-600">
                         O gateway mandou o QR só em texto. Abra o QR no painel do gateway, ou instale a biblioteca qrcode no
-                        servidor do Rito para vê-lo aqui.
+                        servidor do SisJur para vê-lo aqui.
                       </div>
                     )}
                     {provedorAtivo === selecionado && (
@@ -554,13 +555,22 @@ export function PaginaConexoesCanais({ embutido = false }: { embutido?: boolean 
                               </span>
                             )}
                           </span>
-                          <input
-                            type={f.secret ? 'password' : 'text'}
-                            value={formCampos[f.key] || ''}
-                            onChange={(e) => setFormCampos((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                            placeholder={f.hasSecret ? 'Deixe em branco para manter o segredo salvo' : f.placeholder}
-                            className="w-full rounded-xl bg-white border border-black/10 px-3.5 py-2.5 text-xs text-[#1c2026] placeholder:text-neutral-400 focus:outline-none focus:border-[#e07a5f]"
-                          />
+                          {f.secret ? (
+                            <InputSenha
+                              value={formCampos[f.key] || ''}
+                              onChange={(e) => setFormCampos((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                              placeholder={f.hasSecret ? 'Deixe em branco para manter o segredo salvo' : f.placeholder}
+                              className="w-full rounded-xl bg-white border border-black/10 px-3.5 py-2.5 text-xs text-[#1c2026] placeholder:text-neutral-400 focus:outline-none focus:border-[#e07a5f]"
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={formCampos[f.key] || ''}
+                              onChange={(e) => setFormCampos((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                              placeholder={f.hasSecret ? 'Deixe em branco para manter o segredo salvo' : f.placeholder}
+                              className="w-full rounded-xl bg-white border border-black/10 px-3.5 py-2.5 text-xs text-[#1c2026] placeholder:text-neutral-400 focus:outline-none focus:border-[#e07a5f]"
+                            />
+                          )}
                         </label>
                       ))}
                     </div>
@@ -722,8 +732,7 @@ export function PaginaConexoesCanais({ embutido = false }: { embutido?: boolean 
                   <span className="text-xs font-medium text-[#1c2026]">
                     Chave de API {iaCfg?.chave_fim ? `(salva ••••${iaCfg.chave_fim})` : ''}
                   </span>
-                  <input
-                    type="password"
+                  <InputSenha
                     value={iaChave}
                     onChange={(e) => setIaChave(e.target.value)}
                     placeholder="Cole a nova chave para salvar cifrada"

@@ -9,7 +9,7 @@ import { iniciais } from '../lib/format';
 
 export function EquipesDoEscritorio({ sessao, alvoAcoes }: { sessao: SessaoRito; alvoAcoes?: HTMLElement | null }) {
   const acoes = (n: ReactNode) => (alvoAcoes ? createPortal(n, alvoAcoes) : <div className="flex justify-end gap-2">{n}</div>);
-  const dono = sessao.usuario.papel === 'dono';
+  const dono = sessao.permissoes.admin;
   const [equipes, setEquipes] = useState<Equipe[] | null>(null);
   const [semEquipe, setSemEquipe] = useState(0);
   const [pessoas, setPessoas] = useState<MembroEquipe[]>([]);

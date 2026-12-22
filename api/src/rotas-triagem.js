@@ -3,7 +3,7 @@
 // Cargos (src/cargos.js): /api/whatsapp/assistente é do módulo WhatsApp; mover lead no funil é de Clientes e contatos.
 import { linha, linhas, query } from './db.js';
 import { falha } from './http.js';
-import { exigirDono } from './auth.js';
+import { ehAdmin, exigirDono } from './auth.js';
 import { lerConfigTriagem, validarConfig, mesclarConfig, passo, horariosParaArea, temperatura, iaDoAssistente, CONFIG_PADRAO } from './triagem.js';
 import { lerIa, PROVEDORES } from './ia.js';
 
@@ -29,9 +29,9 @@ export async function rotasTriagem(req, caminho, corpo, u) {
         count(*) FILTER (WHERE urgente AND criado_em > now() - interval '30 days')::int AS urgentes_30d
       FROM triagens`);
     return [200, {
-      config, podeEditar: u.papel === 'dono',
+      config, podeEditar: ehAdmin(u),
       ia: { provedor: ia.provedor, nome: PROVEDORES[ia.provedor]?.nome || ia.provedor, nuvem: !!PROVEDORES[ia.provedor]?.nuvem, aceite_nuvem: !!ia.aceite_nuvem },
-      equipe: await linhas(`SELECT id, nome FROM usuarios WHERE ativo AND papel IN ('dono', 'advogado') ORDER BY nome`),
+      equipe: await linhas(`SELECT id, nome FROM usuarios WHERE ativo AND papel IN ('dono', 'administrador', 'advogado') ORDER BY nome`),
       contagem, metricas, temperaturas,
       leads: await linhas(`SELECT l.id, l.nome, l.telefone, l.origem, l.funil, l.area, l.urgente, l.resumo, l.criado_em, l.ultima_entrada_em,
           l.temperatura, l.temperatura_motivos, l.documentos_recebidos, l.wa_contato_id AS conversa_id,
@@ -46,7 +46,7 @@ export async function rotasTriagem(req, caminho, corpo, u) {
   if (caminho === '/api/whatsapp/assistente' && m === 'PUT') {
     exigirDono(u);
     const novo = validarConfig(corpo, await lerConfigTriagem());
-    const ids = new Set((await linhas(`SELECT id FROM usuarios WHERE ativo AND papel IN ('dono', 'advogado')`)).map((x) => x.id));
+    const ids = new Set((await linhas(`SELECT id FROM usuarios WHERE ativo AND papel IN ('dono', 'administrador', 'advogado')`)).map((x) => x.id));
     for (const a of novo.areas) if (a.responsavel_id && !ids.has(a.responsavel_id)) falha(400, `O responsável de "${a.nome}" não é advogado ativo da equipe.`);
     await query(`INSERT INTO triagem_config (dados) VALUES ($1) ON CONFLICT (conta_id) DO UPDATE SET dados = EXCLUDED.dados, atualizado_em = now()`, [JSON.stringify(novo)]);
     return [200, { config: novo }];

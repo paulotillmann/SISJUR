@@ -4,7 +4,7 @@
 // consulta e cada download ficam registrados; documentos não ficam guardados no Rito.
 import { linha, linhas, query } from './db.js';
 import { falha } from './http.js';
-import { exigirJuridico, exigirAdvogado } from './auth.js';
+import { ehAdmin, exigirJuridico, exigirAdvogado } from './auth.js';
 import { cifrar, decifrar, CONTEXTO } from './segredos.js';
 import { gravarConsultaMni, fusoDoTribunal, semMniDoPje } from './mni-gravar.js';
 import { consultarProcessoMni, validarEndpoint, lerCertificado, ErroMni } from './mni.js';
@@ -127,12 +127,12 @@ export async function rotasMni(req, caminho, corpo, u) {
       await registrar(u, p.id, 'consulta', true, { credencialId: cred.id });
       if (gravado.sigiloso) {
         return [200, { ok: true, sigiloso: true, valor_causa: res.valor_causa, partes: 0, documentos: 0,
-          aviso: 'Processo em segredo de justiça: o Rito guarda só a capa (sem partes e sem lista de documentos). Consulte o resto no PJe.' }];
+          aviso: 'Processo em segredo de justiça: o SisJur guarda só a capa (sem partes e sem lista de documentos). Consulte o resto no PJe.' }];
       }
       return [200, { ok: true, valor_causa: res.valor_causa, partes: res.partes.length, documentos: res.documentos.length,
         aviso: 'Consultar o processo pelo MNI não abre intimação nem conta prazo.',
         // alguns PJe não devolvem os metadados dos documentos com incluirDocumentos=false (a conferir no tribunal real)
-        ...(res.documentos.length ? {} : { aviso_documentos: 'O tribunal não devolveu a lista de documentos nesta consulta. Em alguns PJe ela só vem pedindo os documentos; avise a equipe do Rito com o nome do tribunal.' }) }];
+        ...(res.documentos.length ? {} : { aviso_documentos: 'O tribunal não devolveu a lista de documentos nesta consulta. Em alguns PJe ela só vem pedindo os documentos; avise a equipe do SisJur com o nome do tribunal.' }) }];
     }
   }
 
@@ -142,7 +142,7 @@ export async function rotasMni(req, caminho, corpo, u) {
     exigirAdvogado(u);
     const p = await linha('SELECT id, numero_limpo, tribunal, nivel_sigilo FROM processos WHERE id = $1', [Number(r[1])]);
     if (!p) falha(404, 'Processo não encontrado.');
-    if (Number(p.nivel_sigilo) > 0) falha(403, 'Processo em segredo de justiça: o Rito não lista nem baixa os documentos. Consulte no PJe.');
+    if (Number(p.nivel_sigilo) > 0) falha(403, 'Processo em segredo de justiça: o SisJur não lista nem baixa os documentos. Consulte no PJe.');
     const meta = await linha('SELECT id_documento, descricao, mimetype FROM processo_documentos WHERE processo_id = $1 AND id_documento = $2', [p.id, r[2]]);
     if (!meta) falha(404, 'Documento não está na lista deste processo (consulte o processo pelo MNI antes).');
     const cred = await credencialDe(u, p.tribunal);
@@ -177,7 +177,7 @@ export async function rotasMni(req, caminho, corpo, u) {
 
   if (caminho === '/api/mni/acessos' && m === 'GET') {
     exigirJuridico(u);
-    const todos = u.papel === 'dono';
+    const todos = ehAdmin(u);
     return [200, { acessos: await linhas(`SELECT a.id, a.acao, a.id_documento, a.ok, a.erro, a.criado_em, us.nome AS usuario, p.numero_cnj
       FROM mni_acessos a LEFT JOIN usuarios us ON us.id = a.usuario_id LEFT JOIN processos p ON p.id = a.processo_id
       WHERE ($1::boolean OR a.usuario_id = $2) ORDER BY a.id DESC LIMIT 200`, [todos, u.id]) }];

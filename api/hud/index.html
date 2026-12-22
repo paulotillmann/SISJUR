@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rito · painel de teste da API</title>
+<title>SisJur · painel de teste da API</title>
 <!-- Painel de TESTE local da API (não é o front do produto). Servido em / só fora de produção (veja server.js). -->
 <style>
   :root {
@@ -75,7 +75,7 @@
 </head>
 <body>
 <header>
-  <h1>Rito <span>API</span> · painel de teste</h1>
+  <h1>SisJur <span>API</span> · painel de teste</h1>
   <span id="saude" class="tag">verificando…</span>
   <span id="quem" class="tag oculto"></span>
   <div class="espaco"></div>
@@ -204,7 +204,7 @@
       <div data-painel="coletor" class="oculto">
         <h3>Direto no site (sem baixar nada)</h3>
         <p class="aviso">Cadastre a sua credencial do PJe de cada tribunal: CPF + <b>senha do PJe</b> (a do login com CPF no PJe) e/ou o certificado <b>A1</b> (.pfx). Fica cifrada e só você usa. Depois é só apertar Testar ou Coletar.</p>
-        <p class="aviso"><b>Token A3 (USB)?</b> O PIN do token <b>não</b> é a senha do PJe e não funciona aqui: use a seção "Token A3" mais abaixo (Rito Coletor). Só tribunais que usam PJe têm esse acesso; e-SAJ, eproc e Projudi não.</p>
+        <p class="aviso"><b>Token A3 (USB)?</b> O PIN do token <b>não</b> é a senha do PJe e não funciona aqui: use a seção "Token A3" mais abaixo (SisJur Coletor). Só tribunais que usam PJe têm esse acesso; e-SAJ, eproc e Projudi não.</p>
         <form class="linha" id="f-col-cred">
           <input name="tribunal" placeholder="tribunal (ex.: tjmt)" size="10" required list="col-lista-tribunais" title="índice do tribunal, como tjmt, trt2, trf1">
           <input name="endpoint" placeholder="endereço do MNI do tribunal (https://…jus.br/…)" size="40" required title="peça ao tribunal o endereço do serviço de intercomunicação (MNI) do PJe">
@@ -227,10 +227,10 @@
         <h3>Validações salvas</h3>
         <p class="aviso">Cada teste e cada coleta gera um relatório completo, salvo sozinho ao terminar (certificado sem a chave, cada processo, cada linha do registro e o detalhe técnico dos erros, com CPF/CNPJ mascarados). Baixe para conferir ou mandar a quem está ajudando a validar.</p>
         <div id="col-validacoes" class="tabela"></div>
-        <details style="margin-top:14px"><summary class="aviso">Token A3 (USB): precisa do Rito Coletor no computador do token</summary>
-          <p class="aviso">A chave do token A3 não sai do dispositivo, então o navegador não consegue usá-la para falar com o PJe. Para ele, o <b>Rito Coletor</b> roda no computador do token e o Rito usa ele quando estiver aberto (os mesmos botões Testar e Coletar).</p>
+        <details style="margin-top:14px"><summary class="aviso">Token A3 (USB): precisa do SisJur Coletor no computador do token</summary>
+          <p class="aviso">A chave do token A3 não sai do dispositivo, então o navegador não consegue usá-la para falar com o PJe. Para ele, o <b>SisJur Coletor</b> roda no computador do token e o SisJur usa ele quando estiver aberto (os mesmos botões Testar e Coletar).</p>
           <div class="linha" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            <button id="col-baixar">1. Baixar o Rito Coletor</button>
+            <button id="col-baixar">1. Baixar o SisJur Coletor</button>
             <button id="col-parear">2. Parear este computador</button>
             <span class="aviso">3. Plugue o token e abra o arquivo baixado.</span>
           </div>
@@ -778,8 +778,8 @@ async function carregarColetor() {
       c.maquina ? el('span', { class: 'meta' }, c.maquina + (c.versao ? ' · v' + c.versao : '')) : ''),
     el('div', { class: 'meta' }, c.certificado ? `Certificado: ${c.certificado.titular || '?'}${c.certificado.cpf ? ' · CPF •••.' + c.certificado.cpf.slice(6, 9) + '-' + c.certificado.cpf.slice(9) : ''} · ${c.certificado.emissor || ''} · até ${br(c.certificado.valido_ate)}${c.certificado.icp_brasil ? ' · ICP-Brasil' : ''}` : 'Nenhum certificado escolhido ainda.'),
     el('div', { class: 'meta' }, 'Último contato: ' + (quando(c.ultimo_contato) || 'nunca')),
-    c.arquivo_confere === false ? el('p', { class: 'aviso' }, 'O arquivo do Rito Coletor neste computador NÃO é o que o Rito publicou (SHA-256 diferente). Feche o coletor, apague o arquivo e baixe de novo.')
-      : c.arquivo_confere === true ? el('div', { class: 'meta' }, 'Arquivo conferido: é o que o Rito publicou (SHA-256).') : '',
+    c.arquivo_confere === false ? el('p', { class: 'aviso' }, 'O arquivo do SisJur Coletor neste computador NÃO é o que o SisJur publicou (SHA-256 diferente). Feche o coletor, apague o arquivo e baixe de novo.')
+      : c.arquivo_confere === true ? el('div', { class: 'meta' }, 'Arquivo conferido: é o que o SisJur publicou (SHA-256).') : '',
     el('div', { class: 'acoes' }, el('button', { onclick: async () => { if (confirm('Remover este computador? O coletor dele para de funcionar.')) { await agir('DELETE', `/api/coletor/coletores/${c.id}`, null, { mostrar: false }); carregarColetor(); } } }, 'remover')))))
     : [el('p', { class: 'aviso' }, 'Nenhum computador pareado.')]));
   $('#col-tribunais').replaceChildren(el('div', { class: 'tabela' }, el('table', {}, el('tr', {}, ...['tribunal', 'endereço do MNI', 'CPF', 'origem', ''].map((x) => el('th', {}, x))),
@@ -804,8 +804,8 @@ async function carregarColetor() {
 function mostrarColeta(c) {
   $('#col-cancelar').classList.toggle('oculto', !c || !['pendente', 'andamento'].includes(c.status));
   if (!c) return $('#col-andamento').replaceChildren();
-  const nome = (c.tipo === 'teste' ? 'Teste' : 'Coleta') + (c.modo === 'coletor' ? ' pelo token (Rito Coletor)' : ' no site');
-  const st = { pendente: c.modo === 'coletor' ? 'esperando o Rito Coletor pegar…' : 'começando…', andamento: c.tipo === 'coleta' ? `em andamento: ${c.ok + c.falhas} de ${c.total}` : 'em andamento…', concluida: 'concluído', erro: 'com erro', cancelada: 'cancelado' }[c.status];
+  const nome = (c.tipo === 'teste' ? 'Teste' : 'Coleta') + (c.modo === 'coletor' ? ' pelo token (SisJur Coletor)' : ' no site');
+  const st = { pendente: c.modo === 'coletor' ? 'esperando o SisJur Coletor pegar…' : 'começando…', andamento: c.tipo === 'coleta' ? `em andamento: ${c.ok + c.falhas} de ${c.total}` : 'em andamento…', concluida: 'concluído', erro: 'com erro', cancelada: 'cancelado' }[c.status];
   $('#col-andamento').replaceChildren(el('b', { class: c.status === 'concluida' ? 's2' : c.status === 'erro' ? 's4' : '' }, `${nome} nº ${c.id}: ${st}`), c.resumo ? ` · ${c.resumo}` : '',
     c.tipo === 'coleta' && c.total ? ` · ${c.ok} ok, ${c.falhas} com erro` : '');
 }
@@ -828,7 +828,7 @@ async function carregarValidacoes() {
   const vs = r.dados.validacoes;
   $('#col-validacoes').replaceChildren(vs.length ? el('table', {}, el('tr', {}, ...['nº', 'quando', 'pedido', 'resultado', 'quem', ''].map((x) => el('th', {}, x))),
     ...vs.map((v) => el('tr', {}, el('td', {}, v.id), el('td', {}, quando(v.criado_em)),
-      el('td', {}, `${v.tipo === 'teste' ? 'teste' : 'coleta'} nº ${v.coleta_id} · ${v.modo === 'coletor' ? 'token (Rito Coletor)' : 'site'}`),
+      el('td', {}, `${v.tipo === 'teste' ? 'teste' : 'coleta'} nº ${v.coleta_id} · ${v.modo === 'coletor' ? 'token (SisJur Coletor)' : 'site'}`),
       el('td', { class: v.ok ? 's2' : 's4' }, (v.ok ? 'OK · ' : 'FALHA · ') + (v.resumo || '')), el('td', {}, v.usuario || ''),
       el('td', {}, el('button', { onclick: () => baixarValidacao(v.id) }, 'baixar'), ' ', el('button', { onclick: async () => { const x = await api('GET', `/api/coletor/validacoes/${v.id}`); detalhe(`Validação nº ${v.id}`, x.dados?.validacao?.relatorio || x.dados); } }, 'ver')))))
     : el('p', { class: 'aviso' }, 'Nenhuma validação ainda: aperte Testar.'));
@@ -856,7 +856,7 @@ $('#col-baixar').onclick = async () => {
   document.body.append(a); a.click(); a.remove();
   // o arquivo já vem com as quebras de linha do Windows: o hash abaixo é dos mesmos bytes que foram salvos
   if (r.dados.sha256) detalhe('Confira o arquivo baixado', {}, el('div', {},
-    el('p', { class: 'meta' }, 'SHA-256 do Rito Coletor que o Rito publicou:'),
+    el('p', { class: 'meta' }, 'SHA-256 do SisJur Coletor que o SisJur publicou:'),
     el('textarea', { readonly: true, style: 'min-height:48px;font-family:monospace' }, r.dados.sha256.toUpperCase()),
     el('p', { class: 'meta' }, 'Para conferir no Windows, abra o PowerShell na pasta onde salvou e rode:'),
     el('textarea', { readonly: true, style: 'min-height:48px;font-family:monospace' }, "(Get-FileHash '.\\Rito Coletor.cmd' -Algorithm SHA256).Hash"),
@@ -865,7 +865,7 @@ $('#col-baixar').onclick = async () => {
 $('#col-parear').onclick = async () => {
   const nome = prompt('Nome deste computador (ex.: Notebook do escritório)', 'Computador do token'); if (nome === null) return;
   const r = await agir('POST', '/api/coletor/parear', { nome }, { mostrar: false }); if (!r.ok) return alert(r.dados?.erro);
-  detalhe('Código de pareamento', { aviso: r.dados.aviso }, el('div', {}, el('p', { class: 'meta' }, 'Abra o Rito Coletor e cole este código quando ele pedir (aparece só agora):'),
+  detalhe('Código de pareamento', { aviso: r.dados.aviso }, el('div', {}, el('p', { class: 'meta' }, 'Abra o SisJur Coletor e cole este código quando ele pedir (aparece só agora):'),
     el('textarea', { readonly: true, style: 'min-height:70px' }, r.dados.codigo)));
   carregarColetor();
 };

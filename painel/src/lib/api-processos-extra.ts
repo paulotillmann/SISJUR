@@ -52,7 +52,7 @@ export interface ResumoCliente {
 export interface AcessoProcesso {
   id: number;
   nome: string;
-  papel: 'dono' | 'advogado' | 'estagiario' | 'secretaria';
+  papel: 'dono' | 'administrador' | 'advogado' | 'estagiario' | 'secretaria';
   motivo: 'responsavel' | 'todos' | 'compartilhado' | 'selecao' | string | null;
   concedido_por: number | null;
   concedido_por_nome: string | null;

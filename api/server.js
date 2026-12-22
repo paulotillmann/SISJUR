@@ -56,6 +56,7 @@ import { rotasFaturas } from './src/rotas-faturas.js';
 import { cacheLigado, chaveCache, geracaoConta, gravarCache, invalidarConta, lerCache, ttlDaRota } from './src/cache.js';
 import { rotasDespesas } from './src/rotas-despesas.js';
 import { rotasCatalogos } from './src/rotas-catalogos.js';
+import { rotasFormularios, rotaFormulariosPublica } from './src/rotas-formularios.js';
 
 const PASTA = path.dirname(fileURLToPath(import.meta.url));
 const ORIGENS = new Set(String(process.env.CORS_ORIGENS || '').split(',').map((s) => s.trim()).filter(Boolean));
@@ -76,7 +77,7 @@ function enviarHud(res, arquivo = 'index.html') {
   fs.createReadStream(path.join(PASTA, 'hud', arquivo)).on('error', () => res.destroy()).pipe(res);
 }
 
-const ROTAS_LOGADO = [rotasCargos, rotasNumeros, rotasChat, rotasCronograma, rotasNotificacoes, rotasSite, rotasCerebro, rotasAutos, rotasAcervo, rotasPeticoes, rotasMeta, rotasConta, rotasIntegracoes, rotasRadar, rotasJurimetria, rotasRelatorios, rotasIntimacoes, rotasSecretaria, rotasConexoes, rotasTriagem, rotasAtendimentoWhatsapp, rotasWhatsapp, rotasConsultas, rotasWebhooks, rotasMni, rotasColetor, rotasHonorarios, rotasDocumentos, rotasAuditoria, rotasLgpd, rotasCasos, rotasCobranca, rotasApontamentos, rotasDespesas, rotasCatalogos, rotasFaturas, rotasPecas, rotasLegislacao, rotasEquipes, rotasProcessos, rotasEscritorio, rotasAjustes];
+const ROTAS_LOGADO = [rotasCargos, rotasNumeros, rotasChat, rotasCronograma, rotasNotificacoes, rotasSite, rotasCerebro, rotasAutos, rotasAcervo, rotasPeticoes, rotasMeta, rotasConta, rotasIntegracoes, rotasRadar, rotasJurimetria, rotasRelatorios, rotasIntimacoes, rotasSecretaria, rotasConexoes, rotasTriagem, rotasAtendimentoWhatsapp, rotasWhatsapp, rotasConsultas, rotasWebhooks, rotasMni, rotasColetor, rotasHonorarios, rotasDocumentos, rotasFormularios, rotasAuditoria, rotasLgpd, rotasCasos, rotasCobranca, rotasApontamentos, rotasDespesas, rotasCatalogos, rotasFaturas, rotasPecas, rotasLegislacao, rotasEquipes, rotasProcessos, rotasEscritorio, rotasAjustes];
 
 const LIMITE_UPLOAD_JSON = 8 * 1024 * 1024;
 // petição com anexos: até 15 MB de PDF (≈ 20 MB em base64), ver src/rotas-peticoes.js
@@ -136,6 +137,7 @@ function resumirParaAuditoria(caminho, metodo, dados) {
   if (caminho === '/api/equipe' && metodo === 'POST') return { acao: 'equipe.criar', entidade: 'equipe', entidadeId: dados?.usuario?.id, depois: { usuario_id: dados?.usuario?.id, papel: dados?.usuario?.papel } };
   if (/^\/api\/equipe\/\d+$/.test(caminho) && metodo === 'PATCH') return { acao: 'equipe.alterar_permissao', entidade: 'equipe', entidadeId: dados?.usuario?.id, depois: { usuario_id: dados?.usuario?.id, papel: dados?.usuario?.papel, acesso_processos: dados?.usuario?.acesso_processos, ativo: dados?.usuario?.ativo } };
   if (/^\/api\/equipe\/\d+\/processos$/.test(caminho) && metodo === 'PUT') return { acao: 'equipe.alterar_processos', entidade: 'equipe', entidadeId: caminho.split('/')[3] };
+  if (/^\/api\/equipe\/\d+\/senha$/.test(caminho) && metodo === 'POST') return { acao: 'equipe.alterar_senha', entidade: 'equipe', entidadeId: caminho.split('/')[3], depois: { usuario_id: Number(caminho.split('/')[3]) } };
   if (caminho === '/api/ajustes' && metodo === 'PUT') return { acao: 'ajustes.alterar', entidade: 'ajustes' };
   // petição: só ids, situação e protocolo (nunca o conteúdo)
   if (/^\/api\/processos\/\d+\/peticoes$/.test(caminho) && metodo === 'POST') return { acao: 'peticao.rascunho', entidade: 'peticao', entidadeId: dados?.peticao?.id, depois: { processo_id: dados?.peticao?.processo_id, arquivos: dados?.peticao?.arquivos?.length } };
@@ -233,7 +235,7 @@ export async function tratar(req, res) {
       if (ehRotaPublicaEscrita) verificarLimiteEscritaPublico(req, caminho);
 
       const usuarioAntesSair = caminho === '/api/auth/sair' && req.method === 'POST' ? await usuarioDaRequisicao(req) : null;
-      const publica = (await rotasAuth(req, res, caminho, corpo)) || (await rotaContatoPublico(req, caminho, corpo));
+      const publica = (await rotasAuth(req, res, caminho, corpo)) || (await rotaContatoPublico(req, caminho, corpo)) || (await rotaFormulariosPublica(req, caminho, corpo));
       if (publica) {
         if (publica[0] >= 200 && publica[0] < 300) {
           if ((caminho === '/api/auth/entrar' || caminho === '/api/auth/cadastro') && publica[1]?.conta?.id) {
@@ -264,7 +266,7 @@ export async function tratar(req, res) {
     verificarLimiteEscritaUsuario(req, u, caminho);
     // token de API só de leitura: só GET; nenhum token troca senha
     // token do Rito Coletor: só as rotas do coletor (src/coletor.js confere o resto)
-    if (u.via_token && u.escopo === 'coletor' && !caminho.startsWith('/api/coletor/agente/')) return enviar(res, 403, { erro: 'Este token só serve ao Rito Coletor.' });
+    if (u.via_token && u.escopo === 'coletor' && !caminho.startsWith('/api/coletor/agente/')) return enviar(res, 403, { erro: 'Este token só serve ao SisJur Coletor.' });
     if (u.via_token && ((u.escopo === 'leitura' && req.method !== 'GET') || caminho === '/api/eu/senha' || (caminho === '/api/eu' && req.method !== 'GET'))) {
       return enviar(res, 403, { erro: u.escopo === 'leitura' ? 'Este token é só de leitura.' : 'Troque a senha com login.' });
     }
@@ -400,7 +402,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (aplicadas.length) console.log('Migrações aplicadas:', aplicadas.join(', '));
   await conferirPapelDaAplicacao(); // recusa subir se a aplicação passaria por cima da RLS
   const porta = Number(process.env.PORT) || 3000;
-  const servidor = criarServidor().listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`Rito API em http://${process.env.HOST || '127.0.0.1'}:${porta}`));
+  const servidor = criarServidor().listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`SisJur API em http://${process.env.HOST || '127.0.0.1'}:${porta}`));
   // desligamento limpo (deploy/restart): para de aceitar conexões, deixa as requisições em andamento terminarem
   // (até 10 s), fecha o banco e sai. Antes o processo morria no meio de gravações.
   let saindo = false;

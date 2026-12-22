@@ -11,7 +11,10 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy": "npm run build && wrangler deploy",
+    "cf:pages:deploy": "npm run build && wrangler pages deploy dist --project-name=sisjur-painel"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
@@ -23,8 +26,10 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "react-grab": "^0.2.0",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
-    "vite": "^6.3.3"
+    "vite": "^6.3.3",
+    "wrangler": "^4.177.0"
   }
 }

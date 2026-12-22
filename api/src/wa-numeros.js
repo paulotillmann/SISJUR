@@ -10,7 +10,7 @@
 import crypto from 'node:crypto';
 import { banco, comConta, linha, linhas, query, transacao } from './db.js';
 import { falha, texto, inteiro, opcao, booleano } from './http.js';
-import { exigirDono } from './auth.js';
+import { ehAdmin, exigirDono } from './auth.js';
 import { cifrar, podeGuardarSegredos } from './segredos.js';
 import { GATEWAYS, camposDecifrados, enviar as enviarGateway, enviarMidia as enviarMidiaGateway, situacao } from './wa-provedores.js';
 import { PROVEDORES_CONEXAO, validarUrlGateway, origemPublica } from './rotas-conexoes.js';
@@ -82,7 +82,7 @@ const SELECT_NUMERO = `SELECT n.*,
 function exigirCadastrar(u) {
   if (!comCargo(u)) exigirDono(u);
 }
-const podeCadastrar = (u) => u.papel === 'dono' || (comCargo(u) && u.cargo.permissoes.especiais.includes('conectar_whatsapp'));
+const podeCadastrar = (u) => ehAdmin(u) || (comCargo(u) && u.cargo.permissoes.especiais.includes('conectar_whatsapp'));
 
 async function gravarSetores(numeroId, setores) {
   if (!Array.isArray(setores)) return;

@@ -28,7 +28,7 @@ export function PaginaPedagio() {
         <img src="/entrada-colunas.webp" alt="" />
         <div className="k-pedagio-capa-texto">
           <span className="k-pedagio-selo">Pedágio</span>
-          <h2>O Rito é <em>de graça</em>.<br />O pedágio é seguir quem fez.</h2>
+          <h2>O SisJur é <em>de graça</em>.<br />O pedágio é seguir quem fez.</h2>
           <p>
             Ninguém pagou por este sistema, e ninguém vai pagar. Ele nasceu de um desafio lançado no X: em 48 horas,
             gente de fora abriu issue, mandou PR, achou falha e consertou. Esses {total} botaram a mão na massa de verdade.
@@ -41,7 +41,7 @@ export function PaginaPedagio() {
           <div className="k-pedagio-placar-texto">{feitos === total ? 'Pedágio pago. Valeu!' : feitos ? `Faltam ${total - feitos}` : 'Ninguém seguido ainda'}</div>
         </div>
       </section>
-      <Grupo titulo="Quem fez o Rito">
+      <Grupo titulo="Quem fez o SisJur">
         <ul className="k-pedagio-grade">
           {CONTRIBUIDORES.map((c) => {
             const ok = seguidos.includes(c.x.toLowerCase());

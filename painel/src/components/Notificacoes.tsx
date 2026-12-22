@@ -2,14 +2,14 @@
 // Clicar num item marca como lido e leva exatamente para ele (o processo, a conversa, o cliente…).
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, BellOff, Briefcase, CalendarClock, CheckCheck, FileText, Gavel, Hourglass, MessageCircle, Receipt, UserPlus, X,
+  Bell, BellOff, Briefcase, CalendarClock, CheckCheck, ClipboardList, FileText, Gavel, Hourglass, MessageCircle, Receipt, UserPlus, X,
 } from 'lucide-react';
 import { type Notificacao } from '../lib/api';
 import { carregarNotificacoes, marcarNotificacoes, useNotificacoes } from '../lib/notificacoes-estado';
 
 const ICONE: Record<string, typeof Bell> = {
   prazo: Hourglass, intimacao: Gavel, movimentacao: Gavel, tarefa: CalendarClock, compromisso: CalendarClock,
-  whatsapp: MessageCircle, lead: UserPlus, documento: FileText, processo: Briefcase, novo_processo: Briefcase,
+  whatsapp: MessageCircle, lead: UserPlus, documento: FileText, formulario: ClipboardList, processo: Briefcase, novo_processo: Briefcase,
   compartilhado: Briefcase, faturamento: Receipt,
 };
 

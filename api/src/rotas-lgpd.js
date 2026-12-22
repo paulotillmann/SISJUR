@@ -3,9 +3,10 @@
 // anonimiza os dados pessoais de identificação/contato e desativa o cadastro, preservando a integridade processual.
 import { linha, linhas, query, transacao } from './db.js';
 import { booleano, falha } from './http.js';
-import { exigirDono } from './auth.js';
+import { ehAdmin, exigirDono } from './auth.js';
 import { registrarAuditoria } from './auditoria.js';
 import { caminhoArquivo } from './wa-midia.js';
+import { exportarFormulariosCliente, anonimizarFormulariosCliente } from './rotas-formularios.js';
 import fs from 'node:fs/promises';
 
 export async function rotasLgpd(req, caminho, corpo, u) {
@@ -34,7 +35,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
        FROM documentos_arquivos WHERE cliente_id = $1 ORDER BY criado_em`,
       [id],
     );
-    const honorarios = u.papel === 'dono'
+    const honorarios = ehAdmin(u)
       ? await linhas(`SELECT id, descricao, modalidade, valor_total_centavos, situacao, vencimento, criado_em FROM honorarios WHERE cliente_id = $1`, [id])
       : [];
     const conversas_whatsapp = await linhas(
@@ -53,6 +54,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
       `SELECT id, termo, ativo, ultima_data, criado_em FROM termos_monitorados WHERE cliente_id = $1 ORDER BY criado_em`,
       [id],
     );
+    const formularios = await exportarFormulariosCliente(id);
 
     const pacote = {
       exportado_em: new Date().toISOString(),
@@ -62,6 +64,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
       prazos,
       documentos_pendentes,
       documentos_arquivos,
+      formularios,
       honorarios,
       conversas_whatsapp,
       leads,
@@ -130,6 +133,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
         `UPDATE termos_monitorados SET termo = '[anonimizado LGPD #' || id || ']', ativo = false WHERE cliente_id = $1`,
         [id],
       );
+      const formulariosAnon = await anonimizarFormulariosCliente(id);
       const consultasUpd = antes.nome
         ? await query(
           `UPDATE consultas_registro SET termo = '[anonimizado LGPD]' WHERE tipo = 'parte' AND lower(termo) = lower($1)`,
@@ -149,6 +153,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
           conversas_whatsapp: convIds.length,
           mensagens_whatsapp: msgsAnon,
           termos_monitorados: termosUpd.rowCount || 0,
+          formularios: formulariosAnon,
           consultas_registro: consultasUpd.rowCount || 0,
         },
         req,
@@ -163,6 +168,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
           mensagens_whatsapp: msgsAnon,
           midias_whatsapp: midiasApagadas.length,
           termos_monitorados: termosUpd.rowCount || 0,
+          formularios: formulariosAnon,
           consultas_registro: consultasUpd.rowCount || 0,
         },
       };

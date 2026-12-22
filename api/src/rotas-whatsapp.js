@@ -1,7 +1,7 @@
 // Rotas do WhatsApp: conexão por QR code, conversas, simulador e resumo do processo para o cliente.
 import { linha, linhas, query } from './db.js';
 import { falha, texto, inteiro, booleano } from './http.js';
-import { exigirAdvogado } from './auth.js';
+import { ehAdmin, exigirAdvogado } from './auth.js';
 import * as wa from './whatsapp.js';
 import { receber, respostaDaEquipe, responder, conversaDoCliente, apresentarMensagem, ultimaMensagemVisivel } from './atendimento.js';
 import { resumoParaCliente, RODAPE } from './resumo.js';
@@ -10,7 +10,7 @@ import { cifrar, podeGuardarSegredos, CONTEXTO } from './segredos.js';
 import { iniciarLogin, situacaoLogin, cancelarLogin, sairDaConta, modelosDaConta, contaChatgptLigada } from './chatgpt-conta.js';
 import { statusConta as statusContaClaude, conectarConta as conectarContaClaude, sairDaContaClaude, contaClaudeLigada, MODELOS_CLAUDE_CONTA } from './claude-conta.js';
 
-const exigirDono = (u) => { if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório conecta ou desconecta o WhatsApp.'); };
+const exigirDono = (u) => { if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório conecta ou desconecta o WhatsApp.'); };
 
 // a secretaria atende as conversas, mas não lê o resumo de processo enviado ao cliente: apresentarMensagem (atendimento.js)
 
@@ -72,7 +72,7 @@ export async function rotasWhatsapp(req, caminho, corpo, u, params) {
   }
   // ---------- ChatGPT com a conta (experimental): login por código de dispositivo ----------
   if (caminho === '/api/whatsapp/ia/conta' && m === 'GET') {
-    if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório vê a conta do ChatGPT ligada.');
+    if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório vê a conta do ChatGPT ligada.');
     const cfg = await lerIa();
     return [200, { ligado: contaChatgptLigada(), login: situacaoLogin(u.conta_id), conta: cfg.conta ? { email: cfg.conta_email, plano: cfg.conta_plano } : null }];
   }
@@ -95,7 +95,7 @@ export async function rotasWhatsapp(req, caminho, corpo, u, params) {
 
   // ---------- Claude com a conta (experimental): assinatura claude.ai pelo Claude Code, no servidor ----------
   if (caminho === '/api/whatsapp/ia/conta-claude' && m === 'GET') {
-    if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório vê a conta da Claude ligada.');
+    if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório vê a conta da Claude ligada.');
     const cfg = await lerIa();
     return [200, { ligado: contaClaudeLigada(u.conta_id), status: await statusContaClaude(), conta: cfg.conta_claude || null, modelos: MODELOS_CLAUDE_CONTA }];
   }

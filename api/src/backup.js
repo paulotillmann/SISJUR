@@ -112,7 +112,7 @@ async function decifrarArquivo(origem, destino, senha) {
   const arq = await fsp.open(origem, 'r');
   try {
     await arq.read(cabecalho, 0, TAM_CABECALHO, 0);
-    if (size <= TAM_CABECALHO + TAM_TAG || !cabecalho.subarray(0, MARCA.length).equals(MARCA)) throw new Error('Este arquivo não é um backup do Rito.');
+    if (size <= TAM_CABECALHO + TAM_TAG || !cabecalho.subarray(0, MARCA.length).equals(MARCA)) throw new Error('Este arquivo não é um backup do SisJur.');
     await arq.read(tag, 0, TAM_TAG, size - TAM_TAG);
   } finally {
     await arq.close();

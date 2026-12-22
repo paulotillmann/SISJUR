@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, FileKey2, Loader2, Play, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { ErroApi, type SessaoRito } from '../lib/api';
+import { InputSenha } from '../ui/kit';
 import {
   arquivoEmBase64,
   pjeApi,
@@ -131,7 +132,7 @@ export function ConfigPje({ sessao }: { sessao: SessaoRito }) {
   }
 
   async function remover(c: CredencialPje) {
-    if (!window.confirm(`Apagar o acesso ao PJe do ${c.tribunal.toUpperCase()}? Senha e certificado guardados somem do Rito.`)) return;
+    if (!window.confirm(`Apagar o acesso ao PJe do ${c.tribunal.toUpperCase()}? Senha e certificado guardados somem do SisJur.`)) return;
     try {
       await pjeApi.remover(c.id);
       setCredenciais((l) => l.filter((x) => x.id !== c.id));
@@ -148,7 +149,7 @@ export function ConfigPje({ sessao }: { sessao: SessaoRito }) {
           <div>
             <h2 className="text-base font-semibold text-[#1c2026]">Acesso ao PJe pelo site</h2>
             <p className="text-xs text-neutral-500 mt-0.5 max-w-2xl">
-              Envie o certificado A1 (.pfx) e/ou a senha do PJe de cada tribunal: o Rito consulta pelo MNI direto do servidor, sem
+              Envie o certificado A1 (.pfx) e/ou a senha do PJe de cada tribunal: o SisJur consulta pelo MNI direto do servidor, sem
               instalar nada. Senha e certificado ficam cifrados, só você usa, e nunca voltam para a tela.
             </p>
           </div>
@@ -335,7 +336,7 @@ function FormCredencial({
           <input
             value={endpoint}
             onChange={(e) => setEndpoint(e.target.value)}
-            placeholder="https://pje.tribunal.jus.br/pje (o Rito completa o endereço do MNI)"
+            placeholder="https://pje.tribunal.jus.br/pje (o SisJur completa o endereço do MNI)"
             className={CLASSE_INPUT}
             required
           />
@@ -349,7 +350,7 @@ function FormCredencial({
       <div className="grid gap-3 md:grid-cols-3">
         <label className="space-y-1">
           <span className="block text-xs font-medium text-neutral-600">Senha do PJe {existente?.usa_senha && '(vazio = manter a guardada)'}</span>
-          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" className={CLASSE_INPUT} />
+          <InputSenha value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" className={CLASSE_INPUT} />
         </label>
         <label className="space-y-1">
           <span className="block text-xs font-medium text-neutral-600">
@@ -368,8 +369,7 @@ function FormCredencial({
         </label>
         <label className="space-y-1">
           <span className="block text-xs font-medium text-neutral-600">Senha do certificado</span>
-          <input
-            type="password"
+          <InputSenha
             value={senhaPfx}
             onChange={(e) => setSenhaPfx(e.target.value)}
             disabled={!arquivo}

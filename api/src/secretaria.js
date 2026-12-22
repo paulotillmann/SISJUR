@@ -13,7 +13,7 @@
 import { avisoAindaVale } from './cerebro.js';
 import { banco, comConta, linha, linhas, query, transacao, FUSO } from './db.js';
 import { falha, texto, inteiro, opcao, booleano } from './http.js';
-import { ehJuridico, veTodosProcessos } from './auth.js';
+import { ehAdmin, ehJuridico, veTodosProcessos } from './auth.js';
 import { jidDoTelefone, provedor } from './whatsapp.js';
 import { lerAjustes } from './ajustes.js';
 
@@ -372,7 +372,7 @@ export async function rotasSecretaria(req, caminho, corpo, u, params) {
   if (caminho === '/api/whatsapp/config') {
     if (m === 'GET') return [200, { config: await lerConfig(), padrao: CONFIG_PADRAO }];
     if (m === 'PATCH') {
-      if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório muda a configuração do WhatsApp.');
+      if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório muda a configuração do WhatsApp.');
       const novo = validarConfig(corpo, await lerConfig());
       const antes = await lerConfig();
       const { fuso: _fuso, ...gravar } = novo; // o fuso vem dos Ajustes, não é gravado na config do WhatsApp
@@ -394,7 +394,7 @@ export async function rotasSecretaria(req, caminho, corpo, u, params) {
   // "enviar agora" (teste): manda o que está na fila sem esperar a pausa nem o horário permitido
   if (caminho === '/api/whatsapp/fila/enviar' && m === 'POST') {
     if (process.env.NODE_ENV === 'production') falha(404, 'Rota não encontrada.');
-    if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório dispara a fila.');
+    if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório dispara a fila.');
     const feitos = [];
     for (let i = 0; i < 20; i++) { const x = await enviarProxima(u.conta_id, { ignorarJanela: true }); if (!x || x.adiada) break; feitos.push(x); }
     return [200, { tratados: feitos }];

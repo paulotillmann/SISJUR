@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CheckCircle2, Copy, Download, Instagram, Loader2, Megaphone, PlugZap, ShieldCheck } from 'lucide-react';
 import { ErroApi, type SessaoRito } from '../lib/api';
+import { InputSenha } from '../ui/kit';
 import { metaApi, type ConfigMeta } from '../lib/api-meta';
 
 const CLASSE_INPUT = 'w-full rounded-2xl border border-black/10 bg-[#faf9f7] px-3.5 py-2.5 text-sm';
@@ -39,7 +40,7 @@ function Chave({ rotulo, descricao, valor, onMudar }: { rotulo: string; descrica
 }
 
 export function ConfigMeta({ sessao }: { sessao: SessaoRito }) {
-  const dono = sessao.usuario.papel === 'dono';
+  const dono = sessao.permissoes.admin;
   const [cfg, setCfg] = useState<ConfigMeta | null>(null);
   const [token, setToken] = useState('');
   const [segredo, setSegredo] = useState('');
@@ -99,11 +100,11 @@ export function ConfigMeta({ sessao }: { sessao: SessaoRito }) {
         <form onSubmit={(e) => void salvar(e)} className="grid gap-3 md:grid-cols-2">
           <label className="space-y-1">
             <span className="block text-xs font-medium text-neutral-600">Token de acesso {cfg?.tem_token && '(vazio = manter o guardado)'}</span>
-            <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" className={CLASSE_INPUT} />
+            <InputSenha value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" className={CLASSE_INPUT} />
           </label>
           <label className="space-y-1">
             <span className="block text-xs font-medium text-neutral-600">App Secret {cfg?.tem_app_secret && '(vazio = manter)'}</span>
-            <input type="password" value={segredo} onChange={(e) => setSegredo(e.target.value)} autoComplete="off" className={CLASSE_INPUT} />
+            <InputSenha value={segredo} onChange={(e) => setSegredo(e.target.value)} autoComplete="off" className={CLASSE_INPUT} />
           </label>
           <label className="space-y-1">
             <span className="block text-xs font-medium text-neutral-600">ID da página do Facebook</span>
@@ -149,7 +150,7 @@ export function ConfigMeta({ sessao }: { sessao: SessaoRito }) {
             </>
           ) : (
             <p className="max-w-2xl text-xs text-[#8a5a00]">
-              Este servidor não tem endereço público (RITO_URL_PUBLICA), então a Meta não consegue avisar o Rito. O Lead Ads funciona pelo botão
+              Este servidor não tem endereço público (RITO_URL_PUBLICA), então a Meta não consegue avisar o SisJur. O Lead Ads funciona pelo botão
               "Buscar leads agora"; o Direct do Instagram precisa do endereço público com HTTPS.
             </p>
           )}
@@ -168,7 +169,7 @@ export function ConfigMeta({ sessao }: { sessao: SessaoRito }) {
               descricao="Só confirma que o contato chegou e que a equipe vai responder (sem promessa nem preço, Provimento 205/2021)." />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!!ocupado} onClick={() => void acao('leads', metaApi.buscarLeads, 'Falha ao buscar os leads.').then((r) => r && setAviso(`${r.novos} lead(s) novo(s) em ${r.formularios} formulário(s)${r.ja_tinha ? ` · ${r.ja_tinha} já estavam no Rito` : ''}.`))} className={SECUNDARIO}>
+            <button type="button" disabled={!!ocupado} onClick={() => void acao('leads', metaApi.buscarLeads, 'Falha ao buscar os leads.').then((r) => r && setAviso(`${r.novos} lead(s) novo(s) em ${r.formularios} formulário(s)${r.ja_tinha ? ` · ${r.ja_tinha} já estavam no SisJur` : ''}.`))} className={SECUNDARIO}>
               {ocupado === 'leads' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Buscar leads agora
             </button>
             {cfg.leads_buscados_em && <span className="text-[11px] text-neutral-500">Última busca: {new Date(cfg.leads_buscados_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>}

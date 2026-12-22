@@ -1,7 +1,7 @@
 // Clientes: tabela com busca, filtros e paginação; cada cliente abre a própria página.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  Archive, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarClock, Check, Download, FileText, FolderOpen,
+  Archive, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarClock, Check, ClipboardList, Download, FileText, FolderOpen,
   Mail, MapPin, Megaphone, MessageCircle, Pencil, Phone, Plus, Receipt, RotateCcw, ShieldAlert, UserCheck, UserPlus, Users, UserX,
 } from 'lucide-react';
 import {
@@ -14,6 +14,8 @@ import { podeFaturar } from '../lib/api-faturamento';
 import { CasosDoCliente } from '../components/CasosDoCliente';
 import { CampanhasMeta } from '../components/CampanhasMeta';
 import { PaginaDocumentos } from './Documentos';
+import { PaginaFormularios } from './Formularios';
+import { SecaoFormulariosDoCliente } from '../components/FormulariosCliente';
 import { VerContrato } from '../components/VerContrato';
 import {
  Avatar, Busca, Campo, Chips, dataBr, Grupo, Kpi, Modal, Pagina, Pilula, reais, Tabela, Topo, Vazio, type Coluna,
@@ -26,7 +28,8 @@ interface Props {
   onAbrirCaso?: (id: number) => void;
   /** aberto pela busca global (⌘K) */
   clienteInicial?: number | null;
-  abaInicial?: 'clientes' | 'contatos' | 'documentos' | 'campanhas';
+  formularioEnvioInicial?: number | null;
+  abaInicial?: 'clientes' | 'contatos' | 'documentos' | 'formularios' | 'campanhas';
 }
 
 const ORIGEM: Record<Lead['origem'], string> = {
@@ -36,12 +39,13 @@ const ORIGEM: Record<Lead['origem'], string> = {
 const erroMsg = (e: unknown, padrao: string) => (e instanceof ErroApi ? e.message : padrao);
 const ir = (secao: string) => window.dispatchEvent(new CustomEvent('rito:ir', { detail: secao }));
 
-export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, clienteInicial, abaInicial = 'clientes' }: Props) {
-  const [aba] = useState<'clientes' | 'contatos' | 'documentos' | 'campanhas'>(abaInicial);
+export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, clienteInicial, formularioEnvioInicial, abaInicial = 'clientes' }: Props) {
+  const [aba] = useState<'clientes' | 'contatos' | 'documentos' | 'formularios' | 'campanhas'>(abaInicial);
   const [clientes, setClientes] = useState<Cliente[] | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [busca, setBusca] = useState('');
   const [buscaLead, setBuscaLead] = useState('');
+  const [origemLead, setOrigemLead] = useState<'todos' | Lead['origem']>('todos');
   const [situacao, setSituacao] = useState<'ativos' | 'inativos' | 'todos'>('ativos');
   const [tipo, setTipo] = useState<'todos' | 'PF' | 'PJ'>('todos');
   const [resp, setResp] = useState<string>('todos');
@@ -52,6 +56,17 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => { if (clienteInicial) setAberto(clienteInicial); }, [clienteInicial]);
+
+  useEffect(() => {
+    if (aba !== 'contatos') return;
+    try {
+      const o = sessionStorage.getItem('rito-contatos-origem');
+      if (o && o in ORIGEM) {
+        setOrigemLead(o as Lead['origem']);
+        sessionStorage.removeItem('rito-contatos-origem');
+      }
+    } catch { /* ignora armazenamento indisponível */ }
+  }, [aba]);
 
   const carregar = useCallback(async () => {
     try {
@@ -157,7 +172,10 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
   ];
 
   const tl = buscaLead.trim().toLowerCase();
-  const leadsVisiveis = leads.filter((l) => !tl || `${l.nome ?? ''} ${l.telefone ?? ''} ${l.email ?? ''} ${l.mensagem ?? ''}`.toLowerCase().includes(tl));
+  const leadsVisiveis = leads.filter((l) => {
+    if (origemLead !== 'todos' && l.origem !== origemLead) return false;
+    return !tl || `${l.nome ?? ''} ${l.telefone ?? ''} ${l.email ?? ''} ${l.mensagem ?? ''}`.toLowerCase().includes(tl);
+  });
   const colLeads: Coluna<Lead>[] = [
     { id: 'nome', titulo: 'Contato', celula: (l) => (
       <div className="k-celula-nome"><Avatar nome={l.nome || l.telefone || '?'} /><div className="min-w-0"><b>{l.nome || 'Sem nome'}</b><small>{l.mensagem || '—'}</small></div></div>
@@ -174,10 +192,14 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
     ) },
   ];
 
+  if (aba === 'formularios' && !aberto) {
+    return <PaginaFormularios envioInicialId={formularioEnvioInicial} />;
+  }
+
   return (
     <Pagina>
       <Topo
-        titulo={({ clientes: 'Clientes', contatos: 'Contatos', documentos: 'Documentos', campanhas: 'Campanhas' } as const)[aba]}
+        titulo={({ clientes: 'Clientes', contatos: 'Contatos', documentos: 'Documentos', formularios: 'Formulários', campanhas: 'Campanhas' } as const)[aba]}
         acoes={aba === 'clientes' ? <button type="button" className="sl-btn-escuro" onClick={() => setForm('novo')}><Plus className="w-4 h-4" /> Novo cliente</button> : undefined}
       />
 
@@ -248,8 +270,41 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
       </>)}
 
       {aba === 'contatos' && (
-        <Grupo pasta icone={UserPlus} titulo="Esperando resposta" meio={<Busca valor={buscaLead} onChange={setBuscaLead} placeholder="Nome, telefone ou e-mail" />}><Tabela colunas={colLeads} linhas={leadsVisiveis} reiniciarCom={buscaLead} chave={(l) => l.id} rotulo="contatos" porPagina={25}
-          vazio={<Vazio icone={UserPlus} titulo="Nenhum contato na fila">Quem preencher o formulário do site ou chamar no WhatsApp aparece aqui.</Vazio>} /></Grupo>
+        <Grupo
+          pasta
+          icone={UserPlus}
+          titulo="Esperando resposta"
+          meio={<Busca valor={buscaLead} onChange={setBuscaLead} placeholder="Nome, telefone ou e-mail" />}
+          extra={
+            <select
+              className="k-select"
+              value={origemLead}
+              onChange={(e) => setOrigemLead(e.target.value as typeof origemLead)}
+              aria-label="Origem"
+            >
+              <option value="todos">Todas as origens</option>
+              {(Object.entries(ORIGEM) as Array<[Lead['origem'], string]>).map(([id, rotulo]) => (
+                <option key={id} value={id}>{rotulo}</option>
+              ))}
+            </select>
+          }
+        >
+          <Tabela
+            colunas={colLeads}
+            linhas={leadsVisiveis}
+            reiniciarCom={`${buscaLead}|${origemLead}`}
+            chave={(l) => l.id}
+            rotulo="contatos"
+            porPagina={25}
+            vazio={
+              <Vazio icone={UserPlus} titulo={origemLead !== 'todos' || buscaLead ? 'Nenhum contato com esses filtros' : 'Nenhum contato na fila'}>
+                {origemLead !== 'todos' || buscaLead
+                  ? <button type="button" className="underline" onClick={() => { setBuscaLead(''); setOrigemLead('todos'); }}>Limpar filtros</button>
+                  : 'Quem preencher o formulário do site ou chamar no WhatsApp aparece aqui.'}
+              </Vazio>
+            }
+          />
+        </Grupo>
       )}
 
       {aba === 'documentos' && <PaginaDocumentos />}
@@ -370,6 +425,10 @@ function PaginaDoCliente({ id, sessao, onVoltar, onEditar, onAbrirCaso, recarreg
 
       <div className="k-grade k-g-2-1">
         <div className="k-grade">
+          <Grupo icone={ClipboardList} titulo="Formulários">
+            <SecaoFormulariosDoCliente cliente={c} />
+          </Grupo>
+
           {juridico && (
             <Grupo icone={Briefcase} titulo="Processos">
               {ficha.processos.length ? (

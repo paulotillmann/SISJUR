@@ -38,7 +38,7 @@ export const MODELOS_PADRAO = [
       p('[Narre os fatos em ordem cronológica, com datas e documentos que os comprovam.]'),
       titulo('Do direito'),
       p('[Fundamente o pedido na lei e na jurisprudência.]'),
-      citacao('[Cole aqui a citação com mais de três linhas: o Rito aplica sozinho o recuo de 4 cm, a fonte menor e o espaçamento simples (ABNT NBR 10520).]'),
+      citacao('[Cole aqui a citação com mais de três linhas: o SisJur aplica sozinho o recuo de 4 cm, a fonte menor e o espaçamento simples (ABNT NBR 10520).]'),
       titulo('Dos pedidos'),
       p('Diante do exposto, requer:'),
       lista(true,

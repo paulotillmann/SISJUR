@@ -16,7 +16,7 @@ export const LIMITES_PADRAO = {
 };
 
 export const NIVEIS = ['critica', 'alta', 'media', 'baixa'];
-const ORDEM_TIPO = { prazo: 0, intimacao: 1, tarefa: 2, movimentacao: 3, whatsapp: 4, compromisso: 5, compartilhado: 6, novo_processo: 7, lead: 8, documento: 9, processo: 10, faturamento: 11 };
+const ORDEM_TIPO = { prazo: 0, intimacao: 1, tarefa: 2, movimentacao: 3, whatsapp: 4, compromisso: 5, compartilhado: 6, novo_processo: 7, lead: 8, documento: 9, formulario: 10, processo: 11, faturamento: 12 };
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const horasDesde = (ts, agora) => (agora - new Date(ts).getTime()) / 3600000;
@@ -94,6 +94,11 @@ export function classificarItem(item, { hoje, agora = Date.now(), limites = LIMI
       return { nivel: 'media', motivo: item.mensagem ? `recado: ${item.mensagem.slice(0, 80)}` : 'abra para ver', quando: item.compartilhado_em };
     case 'processo': // monitoramento falhando seguidamente
       return { nivel: 'media', motivo: `${item.falhas_seguidas} tentativas seguidas sem resposta do DataJud`, quando: item.desde };
+    case 'formulario': { // cliente respondeu a um formulário/questionário
+      const h = horasDesde(item.respondido_em, agora);
+      const nivel = h > L.lead_horas_alta ? 'alta' : 'media';
+      return { nivel, motivo: `respondido há ${h < 1 ? 'menos de 1 h' : tempo(h)}`, quando: item.respondido_em };
+    }
     case 'faturamento': { // lembretes de horas e despesas (#58): revisão parada, reembolso a pagar, dia sem lançamento
       if (item.alvo === 'lancar') return { nivel: 'baixa', motivo: `nada lançado em ${dm(item.desde)}`, quando: item.desde };
       const d = -diasEntre(hoje, item.desde);

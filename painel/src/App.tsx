@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   FileSignature,
   FileText,
   Gavel,
@@ -70,7 +71,6 @@ import { BuscaGlobal, type EscolhaBusca } from './components/BuscaGlobal';
 import { PaginaChatEquipe } from './pages/ChatEquipe';
 import { PaginaPedagio } from './pages/Pedagio';
 import { MarcaRito } from './components/MarcaRito';
-import { CONTRIBUIDORES } from './lib/pedagio';
 import { marcarNotificacoes, notificacaoDaArea, useNotificacoes } from './lib/notificacoes-estado';
 import { cargoPode, chatApi, type ModuloCargo } from './lib/api';
 
@@ -82,6 +82,7 @@ interface ItemMenu {
   grupo: GrupoMenu;
   icone: ComponentType<{ className?: string }>;
   visivel: (s: SessaoRito) => boolean;
+  desativado?: boolean;
 }
 
 // de cima para baixo: atendimento → jurídico → dinheiro → equipe e configurações (sempre por último)
@@ -98,13 +99,14 @@ const veFinanceiro = (s: SessaoRito) => s.permissoes.admin || podeFaturar(s);
 // a barra lateral mostra só as áreas (as que não estão em AREA_DE)
 const MENU: ItemMenu[] = [
   { id: 'radar', rotulo: 'Radar', grupo: 'atendimento', icone: Radar, visivel: () => true },
-  { id: 'whatsapp', rotulo: 'WhatsApp', grupo: 'atendimento', icone: MessageCircle, visivel: () => true },
-  { id: 'assistente', rotulo: 'Assistente', grupo: 'atendimento', icone: Bot, visivel: () => true },
+  { id: 'whatsapp', rotulo: 'WhatsApp', grupo: 'atendimento', icone: MessageCircle, visivel: () => true, desativado: true },
+  { id: 'assistente', rotulo: 'Assistente', grupo: 'atendimento', icone: Bot, visivel: () => true, desativado: true },
   { id: 'agenda', rotulo: 'Agenda', grupo: 'atendimento', icone: CalendarDays, visivel: () => true },
   { id: 'clientes', rotulo: 'Clientes', grupo: 'atendimento', icone: Users, visivel: () => true },
   { id: 'contatos', rotulo: 'Contatos', grupo: 'atendimento', icone: UserPlus, visivel: () => true },
+  { id: 'formularios', rotulo: 'Formulários', grupo: 'atendimento', icone: ClipboardList, visivel: () => true },
   { id: 'documentos', rotulo: 'Documentos', grupo: 'atendimento', icone: FileText, visivel: () => true },
-  { id: 'campanhas', rotulo: 'Campanhas', grupo: 'atendimento', icone: Megaphone, visivel: () => true },
+  { id: 'campanhas', rotulo: 'Campanhas', grupo: 'atendimento', icone: Megaphone, visivel: () => false },
 
   { id: 'processos', rotulo: 'Processos', grupo: 'juridico', icone: Briefcase, visivel: (s) => s.permissoes.juridico },
   { id: 'prazos', rotulo: 'Pra fazer', grupo: 'juridico', icone: CalendarClock, visivel: (s) => s.permissoes.juridico },
@@ -112,7 +114,7 @@ const MENU: ItemMenu[] = [
   { id: 'pecas', rotulo: 'Peças', grupo: 'juridico', icone: FileSignature, visivel: (s) => s.permissoes.juridico },
   { id: 'peticoes', rotulo: 'Petições', grupo: 'juridico', icone: Send, visivel: (s) => s.permissoes.juridico },
   { id: 'jurisprudencia', rotulo: 'Jurisprudência', grupo: 'juridico', icone: BookMarked, visivel: (s) => s.permissoes.juridico },
-  { id: 'jurimetria', rotulo: 'Jurimetria', grupo: 'gestao', icone: Scale, visivel: (s) => s.permissoes.advogado },
+  { id: 'jurimetria', rotulo: 'Jurimetria', grupo: 'gestao', icone: Scale, visivel: () => false },
 
   // Financeiro é um item só: contratos, recebimentos, horas, despesas e faturas ficam na lista única da tela
   { id: 'financeiro', rotulo: 'Financeiro', grupo: 'gestao', icone: Wallet, visivel: () => true },
@@ -126,8 +128,8 @@ const MENU: ItemMenu[] = [
   { id: 'equipe', rotulo: 'Pessoas e acessos', grupo: 'escritorio', icone: UserCog, visivel: (s) => s.permissoes.admin },
   { id: 'cargos', rotulo: 'Cargos', grupo: 'escritorio', icone: BadgeCheck, visivel: (s) => s.permissoes.admin },
   { id: 'auditoria', rotulo: 'Auditoria', grupo: 'escritorio', icone: ShieldCheck, visivel: (s) => s.permissoes.admin },
-  { id: 'chat', rotulo: 'Chat da equipe', grupo: 'escritorio', icone: MessagesSquare, visivel: () => true },
-  { id: 'pedagio', rotulo: 'Pedágio', grupo: 'escritorio', icone: HeartHandshake, visivel: () => CONTRIBUIDORES.length > 0 },
+  { id: 'chat', rotulo: 'Chat da equipe', grupo: 'escritorio', icone: MessagesSquare, visivel: () => true, desativado: true },
+  { id: 'pedagio', rotulo: 'Pedágio', grupo: 'escritorio', icone: HeartHandshake, visivel: () => false },
   { id: 'configuracoes', rotulo: 'Configurações', grupo: 'escritorio', icone: Settings, visivel: () => true },
 ];
 
@@ -135,7 +137,7 @@ const MENU: ItemMenu[] = [
 // da busca ⌘K (a API recusa de qualquer jeito: api/src/cargos.js). Configurações fica sempre (tem "Minha conta").
 const MODULO_DA_TELA: Partial<Record<SecaoDestino, ModuloCargo>> = {
   radar: 'radar', whatsapp: 'whatsapp', assistente: 'whatsapp', 'atendimento-whatsapp': 'whatsapp', agenda: 'agenda',
-  clientes: 'clientes', contatos: 'clientes', campanhas: 'clientes', documentos: 'documentos',
+  clientes: 'clientes', contatos: 'clientes', formularios: 'clientes', campanhas: 'clientes', documentos: 'documentos',
   processos: 'processos', prazos: 'processos', intimacoes: 'intimacoes', pecas: 'pecas', peticoes: 'pecas', jurisprudencia: 'pecas',
   financeiro: 'financeiro', honorarios: 'financeiro', horas: 'financeiro', despesas: 'financeiro', faturamento: 'financeiro',
   relatorios: 'relatorios', jurimetria: 'relatorios', equipes: 'equipe', equipe: 'equipe', auditoria: 'equipe', cargos: 'equipe', chat: 'chat',
@@ -156,10 +158,10 @@ const SUBMODULOS: Partial<Record<SecaoDestino, Array<{ id: SecaoDestino; rotulo?
   ],
   clientes: [
     { id: 'clientes', rotulo: 'Visão geral' },
-    { id: 'contatos', separar: true }, { id: 'documentos' }, { id: 'campanhas' },
+    { id: 'contatos', separar: true }, { id: 'formularios' }, { id: 'documentos' },
   ],
   relatorios: [
-    { id: 'relatorios', rotulo: 'Visão geral' }, { id: 'jurimetria' },
+    { id: 'relatorios', rotulo: 'Visão geral' },
   ],
   equipes: [
     { id: 'equipes', rotulo: 'Visão geral' }, { id: 'equipe', rotulo: 'Pessoas e acessos' }, { id: 'cargos' }, { id: 'auditoria' },
@@ -296,16 +298,22 @@ export function App() {
 
   const [paleta, setPaleta] = useState(false);
   const [clienteAlvo, setClienteAlvo] = useState<{ id: number; n: number } | null>(null);
+  const [formularioAlvo, setFormularioAlvo] = useState<{ id: number; n: number } | null>(null);
 
   function irPara(s: SecaoDestino) {
+    const item = MENU.find((i) => i.id === s) ?? (s === 'atendimento-whatsapp' ? MENU.find((i) => i.id === 'whatsapp') : undefined);
+    if (item?.desativado) return;
     const daArea = notificacaoDaArea[s];
     if (daArea) marcarNotificacoes(daArea);
     setCasoAberto(null);
     setAcaoFin(null);
-    const item = MENU.find((i) => i.id === s);
     if (sessao && item && !item.visivel(sessao)) {
-      const alt = (SUBMODULOS[s] || []).map((x) => x.id).find((id) => MENU.find((i) => i.id === id)?.visivel(sessao));
+      const alt = (SUBMODULOS[s] || []).map((x) => x.id).find((id) => {
+        const sub = MENU.find((i) => i.id === id);
+        return sub && sub.visivel(sessao) && !sub.desativado;
+      });
       if (alt) { setSecao(alt); return; }
+      return;
     }
     setSecao(s);
   }
@@ -330,6 +338,11 @@ export function App() {
     const clienteId = typeof i.cliente === 'object' && i.cliente ? i.cliente.id : null;
     const numero = Number(String(i.id).split(':')[1]) || null;
     if (i.destino) return irPara(i.destino);
+    if (i.tipo === 'formulario' && numero) {
+      setFormularioAlvo((f) => ({ id: numero, n: (f?.n || 0) + 1 }));
+      irPara('formularios');
+      return;
+    }
     if (i.tipo === 'whatsapp' && numero) {
       sessionStorage.setItem('rito-abrir-conversa', String(numero));
       irPara('whatsapp');
@@ -357,18 +370,19 @@ export function App() {
   // mensagens não lidas do chat da equipe (no menu): a cada 20 s
   const [chatNaoLidas, setChatNaoLidas] = useState(0);
   const atualizarChat = useCallback(() => { chatApi.salas().then((r) => setChatNaoLidas(r.nao_lidas)).catch(() => null); }, []);
+  const chatDesativado = !!MENU.find((i) => i.id === 'chat')?.desativado;
   useEffect(() => {
-    if (!sessao || !cargoPode(sessao, 'chat')) return undefined;
+    if (!sessao || chatDesativado || !cargoPode(sessao, 'chat')) return undefined;
     atualizarChat();
     const t = window.setInterval(atualizarChat, 20000);
     return () => window.clearInterval(t);
-  }, [sessao, atualizarChat]);
-  // tela fora do cargo (endereço salvo, Radar de quem não vê Radar): vai para a primeira que a pessoa vê
+  }, [sessao, chatDesativado, atualizarChat]);
+  // tela fora do cargo ou desativada/oculta: vai para a primeira que a pessoa vê e pode usar
   useEffect(() => {
     if (!sessao) return;
-    const item = MENU.find((i) => i.id === secao);
-    if (item && !item.visivel(sessao)) {
-      const primeira = MENU.find((i) => i.visivel(sessao) && !AREA_DE[i.id]);
+    const item = MENU.find((i) => i.id === secao) ?? (secao === 'atendimento-whatsapp' ? MENU.find((i) => i.id === 'whatsapp') : undefined);
+    if (item && (!item.visivel(sessao) || item.desativado)) {
+      const primeira = MENU.find((i) => i.visivel(sessao) && !i.desativado && !AREA_DE[i.id]);
       if (primeira) setSecao(primeira.id);
     }
   }, [sessao, secao]);
@@ -428,7 +442,7 @@ export function App() {
   if (verificando) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f5f5f3] rito-shell text-sm text-neutral-500">
-        Carregando painel do Rito...
+        Carregando painel do SisJur...
       </div>
     );
   }
@@ -523,13 +537,13 @@ export function App() {
             type="button"
             onClick={() => irPara('radar')}
             onMouseEnter={(e) =>
-              mostrarTooltip(e.currentTarget, 'rito', { subtitulo: sessao.conta.nome })
+              mostrarTooltip(e.currentTarget, 'SisJur', { subtitulo: sessao.conta.nome })
             }
             onFocus={(e) =>
-              mostrarTooltip(e.currentTarget, 'rito', { subtitulo: sessao.conta.nome })
+              mostrarTooltip(e.currentTarget, 'SisJur', { subtitulo: sessao.conta.nome })
             }
             onBlur={() => setTooltipRail(null)}
-            aria-label={`Rito — ${sessao.conta.nome}`}
+            aria-label={`SisJur — ${sessao.conta.nome}`}
             className={`flex items-center transition cursor-pointer ${
               sidebarCurta
                 ? 'w-10 h-10 rounded-2xl justify-center hover:scale-105 active:scale-95'
@@ -542,11 +556,11 @@ export function App() {
             />
             {!sidebarCurta && (
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] text-neutral-400 leading-none truncate">
+                <div className="text-[11px] text-[#15181e] rito-texto-principal leading-none truncate">
                   {sessao.conta.nome}
                 </div>
                 <div className="font-marca text-[17px] font-semibold tracking-tight leading-tight text-[#15181e] rito-texto-principal mt-0.5">
-                  Rito
+                  SisJur
                 </div>
               </div>
             )}
@@ -582,8 +596,9 @@ export function App() {
               <div className={sidebarCurta ? 'flex flex-col items-center gap-1' : 'space-y-0.5'}>
                 {grupo.itens.map((item) => {
                   const Icone = item.icone;
-                  const ativo = areaDe(secao) === item.id;
-                  const badge = badgePara(item.id);
+                  const desativado = !!item.desativado;
+                  const ativo = !desativado && areaDe(secao) === item.id;
+                  const badge = desativado ? 0 : badgePara(item.id);
                   const urgente = ehUrgenteBadge(item.id);
 
                   if (sidebarCurta) {
@@ -591,25 +606,31 @@ export function App() {
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => irPara(item.id)}
+                        disabled={desativado}
+                        aria-disabled={desativado || undefined}
+                        onClick={() => !desativado && irPara(item.id)}
                         onMouseEnter={(e) =>
                           mostrarTooltip(e.currentTarget, item.rotulo, {
+                            subtitulo: desativado ? 'Desativado' : undefined,
                             badge: badge > 0 ? badge : undefined,
-                            area: item.id,
+                            area: desativado ? undefined : item.id,
                           })
                         }
                         onFocus={(e) =>
                           mostrarTooltip(e.currentTarget, item.rotulo, {
+                            subtitulo: desativado ? 'Desativado' : undefined,
                             badge: badge > 0 ? badge : undefined,
                           })
                         }
                         onBlur={() => setTooltipRail(null)}
-                        aria-label={item.rotulo}
+                        aria-label={desativado ? `${item.rotulo} (desativado)` : item.rotulo}
                         aria-current={ativo ? 'page' : undefined}
-                        className={`relative w-10 h-10 rounded-[14px] flex items-center justify-center transition-all duration-180 cursor-pointer shrink-0 ${
-                          ativo
-                            ? 'bg-white/90 text-[#17191e] ring-1 ring-white shadow-[0_8px_20px_-10px_rgba(60,56,100,0.45)] [html.tema-escuro_&]:bg-white/12 [html.tema-escuro_&]:text-white [html.tema-escuro_&]:ring-white/10'
-                            : 'text-[#4d5363] hover:bg-white/50 hover:text-[#17191e] [html.tema-escuro_&]:text-neutral-400 [html.tema-escuro_&]:hover:bg-white/[0.08] [html.tema-escuro_&]:hover:text-white'
+                        className={`relative w-10 h-10 rounded-[14px] flex items-center justify-center transition-all duration-180 shrink-0 ${
+                          desativado
+                            ? 'opacity-35 cursor-not-allowed text-[#4d5363] [html.tema-escuro_&]:text-neutral-500'
+                            : ativo
+                              ? 'cursor-pointer bg-white/90 text-[#17191e] ring-1 ring-white shadow-[0_8px_20px_-10px_rgba(60,56,100,0.45)] [html.tema-escuro_&]:bg-white/12 [html.tema-escuro_&]:text-white [html.tema-escuro_&]:ring-white/10'
+                              : 'cursor-pointer text-[#4d5363] hover:bg-white/50 hover:text-[#17191e] [html.tema-escuro_&]:text-neutral-400 [html.tema-escuro_&]:hover:bg-white/[0.08] [html.tema-escuro_&]:hover:text-white'
                         }`}
                       >
                         <Icone className="w-[17px] h-[17px]" />
@@ -627,14 +648,18 @@ export function App() {
                     );
                   }
 
-                  const subs = subDe(item.id);
+                  const subs = desativado ? [] : subDe(item.id);
                   const temSubs = subs.length > 1;
                   const aberto = temSubs && ativo && !areasFechadas.has(item.id);
                   return (
                     <div key={item.id}>
                     <button
                       type="button"
+                      disabled={desativado}
+                      aria-disabled={desativado || undefined}
+                      title={desativado ? 'Desativado' : undefined}
                       onClick={() => {
+                        if (desativado) return;
                         if (temSubs && ativo) {
                           // clicar de novo na área aberta recolhe; clicar outra vez abre
                           setAreasFechadas((f) => { const n = new Set(f); if (n.has(item.id)) n.delete(item.id); else n.add(item.id); return n; });
@@ -645,12 +670,14 @@ export function App() {
                       }}
                       aria-expanded={temSubs ? aberto : undefined}
                       aria-current={ativo && secao === item.id ? 'page' : undefined}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-[13px] font-medium transition cursor-pointer ${
-                        aberto
-                          ? 'text-[#17191e] [html.tema-escuro_&]:text-white hover:bg-white/50 [html.tema-escuro_&]:hover:bg-white/[0.06]'
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-[13px] font-medium transition ${
+                        desativado
+                          ? 'opacity-40 cursor-not-allowed text-[#4d5363] [html.tema-escuro_&]:text-neutral-500'
+                          : aberto
+                          ? 'cursor-pointer text-[#17191e] [html.tema-escuro_&]:text-white hover:bg-white/50 [html.tema-escuro_&]:hover:bg-white/[0.06]'
                           : ativo
-                          ? 'bg-white/90 text-[#17191e] ring-1 ring-white shadow-[0_8px_20px_-12px_rgba(60,56,100,0.45)] [html.tema-escuro_&]:bg-white/12 [html.tema-escuro_&]:text-white [html.tema-escuro_&]:ring-white/10'
-                          : 'text-[#4d5363] hover:bg-white/50 hover:text-[#17191e] [html.tema-escuro_&]:text-neutral-400 [html.tema-escuro_&]:hover:bg-white/[0.06] [html.tema-escuro_&]:hover:text-white'
+                          ? 'cursor-pointer bg-white/90 text-[#17191e] ring-1 ring-white shadow-[0_8px_20px_-12px_rgba(60,56,100,0.45)] [html.tema-escuro_&]:bg-white/12 [html.tema-escuro_&]:text-white [html.tema-escuro_&]:ring-white/10'
+                          : 'cursor-pointer text-[#4d5363] hover:bg-white/50 hover:text-[#17191e] [html.tema-escuro_&]:text-neutral-400 [html.tema-escuro_&]:hover:bg-white/[0.06] [html.tema-escuro_&]:hover:text-white'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -755,14 +782,14 @@ export function App() {
               </button>
             </>
           ) : (
-            <div className="rounded-2xl bg-[#f7f6f3] rito-chip-suave border border-black/[0.05] p-2 flex items-center justify-between gap-2">
+            <div className="rounded-2xl bg-[#1b1d23] [html.tema-escuro_&]:bg-[#232429] border border-white/[0.08] p-2 flex items-center justify-between gap-2">
               <button type="button" onClick={abrirMinhaConta} title="Minha conta" className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer">
-                <Avatar nome={sessao.usuario.nome} foto={sessao.usuario.foto} tamanho={32} />
+                <Avatar nome={sessao.usuario.nome} foto={sessao.usuario.foto} tamanho={32} className="!bg-white/[0.08] !text-[#f2f2f4]" />
                 <div className="min-w-0 leading-tight">
-                  <div className="text-xs font-semibold text-[#15181e] rito-texto-principal truncate">
+                  <div className="text-xs font-semibold text-[#f2f2f4] truncate">
                     {sessao.usuario.nome}
                   </div>
-                  <div className="text-[10.5px] text-neutral-500 rito-texto-secundario truncate mt-0.5">
+                  <div className="text-[10.5px] text-[#f2f2f4]/60 truncate mt-0.5">
                     {sessao.cargo?.nome || sessao.usuario.papel_rotulo}
                   </div>
                 </div>
@@ -772,7 +799,7 @@ export function App() {
                 onClick={() => void sair()}
                 title="Sair da conta"
                 aria-label="Sair da conta"
-                className="w-7 h-7 rounded-full flex items-center justify-center text-neutral-400 hover:bg-white [html.tema-escuro_&]:hover:bg-white/10 hover:text-red-500 transition cursor-pointer shrink-0"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-[#f2f2f4]/60 hover:bg-white/10 hover:text-red-400 transition cursor-pointer shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -939,19 +966,25 @@ export function App() {
                 </div>
                 {grupo.itens.map((item) => {
                   const Icone = item.icone;
-                  const ativo = areaDe(secao) === item.id;
+                  const desativado = !!item.desativado;
+                  const ativo = !desativado && areaDe(secao) === item.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
+                      disabled={desativado}
+                      aria-disabled={desativado || undefined}
                       onClick={() => {
+                        if (desativado) return;
                         irPara(item.id);
                         setMenuAberto(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer ${
-                        ativo
-                          ? 'bg-white/90 text-[#17191e] ring-1 ring-white [html.tema-escuro_&]:bg-white/12 [html.tema-escuro_&]:text-white'
-                          : 'text-neutral-600 [html.tema-escuro_&]:text-neutral-300'
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium ${
+                        desativado
+                          ? 'opacity-40 cursor-not-allowed text-neutral-400 [html.tema-escuro_&]:text-neutral-500'
+                          : ativo
+                          ? 'cursor-pointer bg-white/90 text-[#17191e] ring-1 ring-white [html.tema-escuro_&]:bg-white/12 [html.tema-escuro_&]:text-white'
+                          : 'cursor-pointer text-neutral-600 [html.tema-escuro_&]:text-neutral-300'
                       }`}
                     >
                       <Icone className="w-4 h-4" />
@@ -1022,11 +1055,12 @@ export function App() {
                   onLancarHoras={lancarHoras}
                 />
               )}
-              {['clientes', 'contatos', 'documentos', 'campanhas'].includes(secao) && (
+              {['clientes', 'contatos', 'documentos', 'formularios', 'campanhas'].includes(secao) && (
                 <PaginaClientes
-                  key={`${clienteAlvo?.n ?? 0}-${secao}`}
-                  abaInicial={secao as 'clientes' | 'contatos' | 'documentos' | 'campanhas'}
-                  clienteInicial={clienteAlvo?.id ?? null}
+                  key={`${clienteAlvo?.n ?? 0}-${formularioAlvo?.n ?? 0}-${secao}`}
+                  abaInicial={secao as 'clientes' | 'contatos' | 'documentos' | 'formularios' | 'campanhas'}
+                  clienteInicial={secao === 'clientes' ? (clienteAlvo?.id ?? null) : null}
+                  formularioEnvioInicial={secao === 'formularios' ? (formularioAlvo?.id ?? null) : null}
                   sessao={sessao}
                   buscaGlobal={busca}
                   onAtualizarResumo={atualizarResumo}
@@ -1049,7 +1083,7 @@ export function App() {
       </div>
       {paleta && (
         <BuscaGlobal
-          telas={MENU.filter((i) => i.visivel(sessao)).map((i) => ({
+          telas={MENU.filter((i) => i.visivel(sessao) && !i.desativado).map((i) => ({
             id: i.id, rotulo: i.rotulo, icone: i.icone,
             area: AREA_DE[i.id] ? MENU.find((m) => m.id === AREA_DE[i.id])?.rotulo : undefined,
           }))}

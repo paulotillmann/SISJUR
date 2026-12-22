@@ -20,7 +20,7 @@ export function RevisaoDespesas({ sessao, onAbrirCaso, onAviso, onErro }: Props)
   const [lista, setLista] = useState<Despesa[] | null>(null);
   const [selecionados, setSelecionados] = useState<Set<number>>(new Set());
   const [glosando, setGlosando] = useState<Despesa | null>(null);
-  const ehDono = sessao.usuario.papel === 'dono';
+  const ehDono = sessao.permissoes.admin;
   const erro = (e: unknown, padrao: string) => onErro(e instanceof ErroApi ? e.message : padrao);
 
   async function carregar() {

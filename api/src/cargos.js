@@ -95,12 +95,12 @@ export function normalizarPermissoes(p = {}) {
 
 export const pode = (perm, modulo, acao = 'ver') => !!perm?.modulos?.[modulo]?.includes(acao);
 export const temEspecial = (perm, id) => !!perm?.especiais?.includes(id);
-// quem tem cargo (o dono nunca tem: ele está acima de qualquer cargo)
-export const comCargo = (u) => !!u?.cargo && u.papel !== 'dono';
+// quem tem cargo (o dono e o administrador nunca têm: estão acima de qualquer cargo)
+export const comCargo = (u) => !!u?.cargo && u.papel !== 'dono' && u.papel !== 'administrador';
 
 /** Cargo da pessoa (ou null). Lido dentro do escritório dela (a tabela tem RLS). */
 export async function cargoDoUsuario(u) {
-  if (!u?.cargo_id || u.papel === 'dono') return null;
+  if (!u?.cargo_id || u.papel === 'dono' || u.papel === 'administrador') return null;
   const { comConta } = await import('./db.js');
   const c = await comConta(u.conta_id, () => linha('SELECT id, nome, cor, papel_base, nivel, permissoes FROM cargos WHERE id = $1', [u.cargo_id]));
   return c ? { ...c, permissoes: normalizarPermissoes(c.permissoes) } : null;
@@ -122,7 +122,7 @@ const REGRAS = [
   [/^\/api\/whatsapp\/(ia|equipe)(\/|$)/, 'configuracoes'],
   [/^\/api\/whatsapp(\/|$)/, 'whatsapp'],
   [/^\/api\/(compromissos|tarefas)(\/|$)/, 'agenda'],
-  [/^\/api\/(clientes|leads|casos|documentos-pendentes)(\/|$)/, 'clientes'],
+  [/^\/api\/(clientes|leads|casos|documentos-pendentes|formularios)(\/|$)/, 'clientes'],
   [/^\/api\/(documentos|acervo)(\/|$)/, 'documentos'],
   [/^\/api\/(processos|prazos|movimentacoes|compartilhamentos|tribunais|consultas|monitoramento|coletor|mni)(\/|$)/, 'processos'],
   [/^\/api\/(intimacoes|oabs)(\/|$)/, 'intimacoes'],
@@ -135,7 +135,7 @@ const REGRAS = [
 ];
 // POST que só lê (perguntar aos autos, consultar a lei) e POST que é edição (puxar/soltar conversa, concluir)
 const POST_DE_LEITURA = [/^\/api\/whatsapp\/assistente\/simular$/, /^\/api\/processos\/\d+\/(perguntar|autos\/perguntar|sincronizar)$/, /^\/api\/legislacao\//, /^\/api\/consultas$/];
-const POST_DE_EDICAO = [/^\/api\/whatsapp\/inbox\/\d+\/(puxar|soltar)$/, /\/concluir$/, /\/reabrir$/, /\/(ler|lida|vista|vistas|cumprir|adiar)$/];
+const POST_DE_EDICAO = [/^\/api\/whatsapp\/inbox\/\d+\/(puxar|soltar)$/, /\/concluir$/, /\/reabrir$/, /\/(ler|lida|vista|vistas|visto|cumprir|adiar)$/];
 const DELETE_DA_PROPRIA_AUTORIA = [/^\/api\/chat\/mensagens\/\d+$/];
 // rotas que exigem uma ação especial além do módulo
 const ESPECIAL_DA_ROTA = [
@@ -287,7 +287,7 @@ export async function filtrarResposta(u, caminho, metodo, resposta) {
 
 // ---------- Radar: só os itens dos módulos do cargo; WhatsApp só no alcance ----------
 const RADAR_MODULO = { prazo: 'processos', movimentacao: 'processos', compartilhado: 'processos', novo_processo: 'processos', processo: 'processos',
-  intimacao: 'intimacoes', tarefa: 'agenda', compromisso: 'agenda', whatsapp: 'whatsapp', lead: 'clientes', documento: 'documentos', faturamento: 'financeiro' };
+  intimacao: 'intimacoes', tarefa: 'agenda', compromisso: 'agenda', whatsapp: 'whatsapp', lead: 'clientes', documento: 'documentos', formulario: 'clientes', faturamento: 'financeiro' };
 export async function filtrarRadar(u, radar, { niveis, tipos }) {
   if (!comCargo(u)) return radar;
   const p = u.cargo.permissoes;
@@ -376,7 +376,7 @@ export async function rotasCargos(req, caminho, corpo, u) {
     const usuarioId = inteiro(corpo.usuario_id, { campo: 'a pessoa', obrigatorio: true, min: 1 });
     const alvo = await linha('SELECT id, papel FROM usuarios WHERE id = $1 AND conta_id = $2', [usuarioId, u.conta_id]);
     if (!alvo) falha(404, 'Pessoa não encontrada na equipe.');
-    if (alvo.papel === 'dono') falha(400, 'O responsável pelo escritório não tem cargo: ele vê tudo.');
+    if (alvo.papel === 'dono' || alvo.papel === 'administrador') falha(400, 'Este papel não usa cargo: já tem acesso completo.');
     if (corpo.cargo_id === null) {
       await query('UPDATE usuarios SET cargo_id = NULL WHERE id = $1', [usuarioId]);
       return [200, { ok: true, cargo_id: null }];

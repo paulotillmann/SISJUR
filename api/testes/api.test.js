@@ -1684,7 +1684,7 @@ test('Coletor do token: pareamento, teste do token, coleta com resposta do tribu
   ola = await AG('POST', '/api/coletor/agente/ola', { maquina: 'NOTE-ANA', versao: '1.0.0', sha256: 'a'.repeat(64) });
   assert.equal(ola.corpo.arquivo_confere, false);
   assert.equal((await A('GET', '/api/coletor')).corpo.coletores[0].arquivo_confere, false);
-  assert.ok((await A('GET', '/api/coletor/log')).corpo.log.some((x) => /não é o que o Rito publicou/.test(x.mensagem)));
+  assert.ok((await A('GET', '/api/coletor/log')).corpo.log.some((x) => /não é o que o SisJur publicou/.test(x.mensagem)));
   ola = await AG('POST', '/api/coletor/agente/ola', { maquina: 'NOTE-ANA', versao: '1.0.0', sha256: 'não é hash' });
   assert.equal(ola.corpo.arquivo_confere, null, 'coletor antigo ou hash inválido: sem conferência');
 

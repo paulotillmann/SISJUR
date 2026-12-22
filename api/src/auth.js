@@ -11,13 +11,15 @@ import { falha, texto, opcao, inteiro, verificarSetupTokenCadastro } from './htt
 
 export const PAPEIS = {
   dono: { rotulo: 'Advogado(a) responsável', juridico: true, advogado: true, admin: true },
+  administrador: { rotulo: 'Administrador do sistema', juridico: true, advogado: true, admin: true },
   advogado: { rotulo: 'Advogado(a)', juridico: true, advogado: true, admin: false },
   estagiario: { rotulo: 'Estagiário(a)', juridico: true, advogado: false, admin: false },
   secretaria: { rotulo: 'Secretaria / recepção', juridico: false, advogado: false, admin: false },
 };
 
-// vê todos os processos do escritório? (o dono sempre; a secretaria vê a lista sem o conteúdo jurídico)
-export const veTodosProcessos = (u) => u.papel === 'dono' || u.papel === 'secretaria' || (u.acesso_processos || 'todos') === 'todos';
+export const ehAdmin = (u) => u.papel === 'dono' || u.papel === 'administrador';
+// vê todos os processos do escritório? (o dono e o administrador sempre; a secretaria vê a lista sem o conteúdo jurídico)
+export const veTodosProcessos = (u) => ehAdmin(u) || u.papel === 'secretaria' || (u.acesso_processos || 'todos') === 'todos';
 // o que vai para o banco (RLS, migracoes/029): a secretaria vê a lista de processos, mas não o conteúdo jurídico
 export const contextoProcessos = (u) => ({ usuarioId: u.id, veTodos: u.papel !== 'secretaria' && veTodosProcessos(u), soLista: u.papel === 'secretaria' });
 
@@ -161,8 +163,8 @@ const publico = (u) => ({
   conta: { id: u.conta_id, nome: u.conta_nome },
   permissoes: { juridico: PAPEIS[u.papel].juridico, advogado: PAPEIS[u.papel].advogado, admin: PAPEIS[u.papel].admin,
     processos: veTodosProcessos(u) ? 'todos' : 'selecionados',
-    // permissões extras do faturamento (#58); o dono tem todas. O painel usa só para mostrar menus: a API confere de novo.
-    faturamento: u.papel === 'dono' ? ['aprovar_horas', 'aprovar_horas_todos', 'faturar', 'gerir_cobranca'] : (u.permissoes_extras || []) },
+    // permissões extras do faturamento (#58); o dono e o administrador têm todas. O painel usa só para mostrar menus: a API confere de novo.
+    faturamento: ehAdmin(u) ? ['aprovar_horas', 'aprovar_horas_todos', 'faturar', 'gerir_cobranca'] : (u.permissoes_extras || []) },
   // cargo (src/cargos.js): o painel usa para esconder telas; a API confere de novo em cada requisição
   cargo: u.cargo ? { id: u.cargo.id, nome: u.cargo.nome, cor: u.cargo.cor, nivel: u.cargo.nivel, permissoes: u.cargo.permissoes } : null,
 });
@@ -278,7 +280,7 @@ export async function rotasConta(req, caminho, corpo, u) {
     }
     let escritorio = null;
     if (corpo.escritorio !== undefined) {
-      if (u.papel !== 'dono') falha(403, 'Só o responsável muda o nome do escritório.');
+      if (u.papel !== 'dono' && u.papel !== 'administrador') falha(403, 'Só o responsável muda o nome do escritório.');
       escritorio = texto(corpo.escritorio, { campo: 'o nome do escritório', max: 120, obrigatorio: true });
     }
     const campos = Object.keys(mudar);
@@ -307,14 +309,22 @@ export async function rotasConta(req, caminho, corpo, u) {
     exigirDono(u);
     const nome = texto(corpo.nome, { campo: 'o nome', max: 120, obrigatorio: true });
     const mail = email(corpo.email);
-    const papel = opcao(corpo.papel, ['advogado', 'estagiario', 'secretaria'], { campo: 'papel', padrao: 'advogado' });
+    let papel = opcao(corpo.papel, ['administrador', 'advogado', 'estagiario', 'secretaria'], { campo: 'papel', padrao: 'advogado' });
+    let cargoId = null;
+    if (corpo.cargo_id !== undefined && corpo.cargo_id !== null && corpo.cargo_id !== '') {
+      if (papel === 'administrador') falha(400, 'Este papel não usa cargo: já tem acesso completo.');
+      cargoId = inteiro(corpo.cargo_id, { campo: 'o cargo', obrigatorio: true, min: 1 });
+      const cargo = await linha('SELECT id, papel_base FROM cargos WHERE id = $1 AND conta_id = $2', [cargoId, u.conta_id]);
+      if (!cargo) falha(404, 'Cargo não encontrado.');
+      papel = cargo.papel_base;
+    }
     // estagiário começa vendo só o que o responsável liberar; advogado, tudo (dá para restringir depois)
     const acesso = opcao(corpo.acesso_processos, ['todos', 'selecionados'], { campo: 'acesso_processos', padrao: papel === 'estagiario' ? 'selecionados' : 'todos' });
     const oab = texto(corpo.oab, { campo: 'a OAB', max: 20 });
     if (await linha('SELECT 1 FROM usuarios WHERE lower(email) = $1', [mail])) falha(409, 'Já existe uma conta com este e-mail.');
     const provisoria = senhaProvisoria();
-    const novo = await linha(`INSERT INTO usuarios (conta_id, nome, email, senha_hash, papel, oab, acesso_processos) VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING id, nome, email, papel, oab, acesso_processos`, [u.conta_id, nome, mail, await hashSenha(provisoria), papel, oab, acesso]);
+    const novo = await linha(`INSERT INTO usuarios (conta_id, nome, email, senha_hash, papel, oab, acesso_processos, cargo_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id, nome, email, papel, oab, acesso_processos, cargo_id`, [u.conta_id, nome, mail, await hashSenha(provisoria), papel, oab, acesso, cargoId]);
     // a senha provisória aparece só nesta resposta (o responsável repassa; a pessoa troca em POST /api/eu/senha)
     return [201, { usuario: novo, senha_provisoria: provisoria }];
   }
@@ -346,15 +356,27 @@ export async function rotasConta(req, caminho, corpo, u) {
       return [200, { ok: true }];
     }
   }
+  // o administrador redefine a senha de qualquer pessoa da equipe (inclusive dono), sem informar a senha anterior
+  if ((r = caminho.match(/^\/api\/equipe\/(\d+)\/senha$/)) && req.method === 'POST') {
+    exigirDono(u);
+    const alvo = await membro(Number(r[1]), u);
+    const nova = validarSenha(corpo.nova);
+    await query('UPDATE usuarios SET senha_hash = $2 WHERE id = $1', [alvo.id, await hashSenha(nova)]);
+    // derruba sessões ativas (mantendo a sessão atual se for o próprio usuário) e revoga tokens de API
+    await query('DELETE FROM sessoes WHERE usuario_id = $1 AND ($2::text IS NULL OR id <> $2)', [alvo.id, alvo.id === u.id ? u.sessao : null]);
+    await query('UPDATE tokens_api SET revogado_em = now() WHERE usuario_id = $1 AND revogado_em IS NULL', [alvo.id]);
+    return [200, { ok: true, usuario_id: alvo.id }];
+  }
   // o responsável muda o papel, o acesso (todos | selecionados) ou desativa alguém da equipe
   if ((r = caminho.match(/^\/api\/equipe\/(\d+)$/)) && req.method === 'PATCH') {
     exigirDono(u);
     const alvo = await membro(Number(r[1]), u);
     if (alvo.papel === 'dono') falha(400, 'O acesso do responsável pelo escritório não muda.');
-    const papel = corpo.papel === undefined ? alvo.papel : opcao(corpo.papel, ['advogado', 'estagiario', 'secretaria'], { campo: 'papel' });
+    const papel = corpo.papel === undefined ? alvo.papel : opcao(corpo.papel, ['administrador', 'advogado', 'estagiario', 'secretaria'], { campo: 'papel' });
     const acesso = corpo.acesso_processos === undefined ? alvo.acesso_processos : opcao(corpo.acesso_processos, ['todos', 'selecionados'], { campo: 'acesso_processos' });
     if (corpo.ativo !== undefined && typeof corpo.ativo !== 'boolean') falha(400, 'ativo: true ou false.');
     const ativo = corpo.ativo === undefined ? alvo.ativo : corpo.ativo;
+    if (!ativo && alvo.id === u.id) falha(400, 'Você não pode desativar a própria conta.');
     const novo = await linha(`UPDATE usuarios SET cargo_id = CASE WHEN papel <> $2 THEN NULL ELSE cargo_id END, papel = $2, acesso_processos = $3, ativo = $4 WHERE id = $1
       RETURNING id, nome, email, papel, oab, ativo, acesso_processos`, [alvo.id, papel, acesso, ativo]);
     if (!ativo) {
@@ -419,7 +441,7 @@ export function exigirAdvogado(u) {
   if (!ehAdvogado(u)) falha(403, 'Esta ação é de advogado. Peça a um advogado da equipe.');
 }
 export function exigirDono(u) {
-  if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório administra a equipe.');
+  if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório administra a equipe.');
 }
 async function membro(id, u) {
   const m = await linha('SELECT id, nome, papel, ativo, acesso_processos FROM usuarios WHERE id = $1 AND conta_id = $2', [id, u.conta_id]);

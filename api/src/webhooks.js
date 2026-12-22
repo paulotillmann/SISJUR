@@ -14,6 +14,7 @@ import dns from 'node:dns';
 import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
+import { ehAdmin } from './auth.js';
 import { banco, comConta, linha, linhas, query } from './db.js';
 import { falha, booleano } from './http.js';
 import { cifrar, decifrar, CONTEXTO } from './segredos.js';
@@ -179,7 +180,7 @@ function eventosDe(lista) {
 
 export async function rotasWebhooks(req, caminho, corpo, u) {
   if (!caminho.startsWith('/api/webhooks')) return null;
-  if (u.papel !== 'dono') falha(403, 'Só o responsável pelo escritório configura webhooks.');
+  if (!ehAdmin(u)) falha(403, 'Só o responsável pelo escritório configura webhooks.');
   const m = req.method;
   let r;
   if (caminho === '/api/webhooks' && m === 'GET') return [200, { webhooks: (await linhas('SELECT * FROM webhooks ORDER BY id')).map(apresentar), eventos: EVENTOS }];
@@ -208,7 +209,7 @@ export async function rotasWebhooks(req, caminho, corpo, u) {
   if ((r = caminho.match(/^\/api\/webhooks\/(\d+)\/testar$/)) && m === 'POST') {
     const w = await linha('SELECT id FROM webhooks WHERE id = $1', [Number(r[1])]);
     if (!w) falha(404, 'Webhook não encontrado.');
-    const e = await linha(`INSERT INTO webhook_entregas (webhook_id, evento, dados) VALUES ($1, 'teste', $2) RETURNING *`, [w.id, JSON.stringify({ mensagem: 'Teste do webhook do Rito.' })]);
+    const e = await linha(`INSERT INTO webhook_entregas (webhook_id, evento, dados) VALUES ($1, 'teste', $2) RETURNING *`, [w.id, JSON.stringify({ mensagem: 'Teste do webhook do SisJur.' })]);
     await entregar(e);
     return [200, { entrega: await linha('SELECT id, situacao, resposta_status, erro FROM webhook_entregas WHERE id = $1', [e.id]) }];
   }

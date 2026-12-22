@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { banco, ctx, linha, linhas, query, transacao, comConta, foraDoContexto } from './db.js';
 import { falha, texto, opcao, inteiro } from './http.js';
-import { exigirJuridico, exigirAdvogado, contextoProcessos } from './auth.js';
+import { ehAdmin, exigirJuridico, exigirAdvogado, contextoProcessos } from './auth.js';
 import { decifrar, CONTEXTO } from './segredos.js';
 import { registrarAuditoria } from './auditoria.js';
 import { envelopeConsulta, separarMtom, lerRespostaSegura, validarEndpoint, consultarProcessoMni, lerCertificado, ErroMni } from './mni.js';
@@ -69,7 +69,7 @@ async function expirarTravadas({ sempre = false } = {}) {
   if (!sempre && Date.now() - (ultimaVarredura.get(conta) || 0) < 30000) return;
   ultimaVarredura.set(conta, Date.now());
   const travadas = await linhas(`UPDATE coletas SET status = 'erro', concluido_em = now(), atualizado_em = now(),
-      resumo = CASE WHEN status = 'pendente' THEN 'O Rito Coletor não pegou o pedido (o programa estava fechado?).' ELSE 'O coletor parou de responder.' END
+      resumo = CASE WHEN status = 'pendente' THEN 'O SisJur Coletor não pegou o pedido (o programa estava fechado?).' ELSE 'O coletor parou de responder.' END
     WHERE (status = 'andamento' AND atualizado_em < now() - make_interval(mins => $1))
        OR (status = 'pendente' AND criado_em < now() - make_interval(mins => $2)) RETURNING id, usuario_id, resumo`, [TRAVADA_MIN, ESPERA_MIN]);
   for (const t of travadas) {
@@ -285,7 +285,7 @@ async function rotasAgente(req, caminho, corpo, u) {
   const m = req.method;
   let r;
   const col = await linha('SELECT * FROM coletores WHERE token_id = $1 AND revogado_em IS NULL', [u.token_id]);
-  if (!col) falha(401, 'Este computador não está mais pareado. Pareie de novo pelo Rito.');
+  if (!col) falha(401, 'Este computador não está mais pareado. Pareie de novo pelo SisJur.');
   await query("UPDATE coletores SET ultimo_contato = now() WHERE id = $1 AND (ultimo_contato IS NULL OR ultimo_contato < now() - interval '10 seconds')", [col.id]);
 
   if (caminho === '/api/coletor/agente/ola' && m === 'POST') {
@@ -299,7 +299,7 @@ async function rotasAgente(req, caminho, corpo, u) {
       [col.id, curto(corpo.maquina, 80), curto(corpo.versao, 20), cert ? JSON.stringify(cert) : null, hash, confere]);
     if (confere === false && col.arquivo_confere !== false) {
       await registrarLog({ coletorId: col.id, usuarioId: u.id, origem: 'coletor', nivel: 'erro',
-        mensagem: `O arquivo do Rito Coletor em ${curto(corpo.maquina, 80) || 'computador'} não é o que o Rito publicou (SHA-256 diferente). Apague esse arquivo e baixe de novo pelo Rito.` });
+        mensagem: `O arquivo do SisJur Coletor em ${curto(corpo.maquina, 80) || 'computador'} não é o que o SisJur publicou (SHA-256 diferente). Apague esse arquivo e baixe de novo pelo SisJur.` });
     }
     const mudou = JSON.stringify(cert) !== JSON.stringify(col.certificado) || !col.maquina;
     if (mudou) {
@@ -350,7 +350,7 @@ async function rotasAgente(req, caminho, corpo, u) {
       if (ativa) await query('UPDATE coletas SET atualizado_em = now() WHERE id = $1', [c.id]);
       return [200, { ok: true, continuar: ativa }];
     }
-    if (!ativa) return [409, { erro: c.status === 'cancelada' ? 'Tarefa cancelada no Rito.' : 'Tarefa já encerrada.', continuar: false }];
+    if (!ativa) return [409, { erro: c.status === 'cancelada' ? 'Tarefa cancelada no SisJur.' : 'Tarefa já encerrada.', continuar: false }];
 
     if (r[2] === 'item') {
       return transacao(async () => { // item travado: o mesmo resultado reenviado (timeout no agente) não conta duas vezes
@@ -431,14 +431,14 @@ function urlPublica(req) {
   // em produção o endereço não sai de cabeçalho da requisição (X-Forwarded-Host/Host vêm de quem chama): um link
   // envenenado faria o coletor mandar o token e a senha do PJe para outro servidor
   if (process.env.NODE_ENV === 'production') {
-    falha(409, 'Defina RITO_URL_PUBLICA (https://...) no servidor para baixar o Rito Coletor.');
+    falha(409, 'Defina RITO_URL_PUBLICA (https://...) no servidor para baixar o SisJur Coletor.');
   }
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
   if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) falha(400, 'Endereço do servidor inválido.');
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? 'https' : 'http';
   // o coletor leva o token e a senha do PJe: em texto claro (http) só no próprio computador
   if (proto === 'http' && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) {
-    falha(409, 'Defina RITO_URL_PUBLICA com https:// no servidor para baixar o Rito Coletor (ele não conversa com o Rito sem criptografia).');
+    falha(409, 'Defina RITO_URL_PUBLICA com https:// no servidor para baixar o SisJur Coletor (ele não conversa com o SisJur sem criptografia).');
   }
   return `${proto}://${host}`;
 }
@@ -449,7 +449,7 @@ export async function rotasColetor(req, caminho, corpo, u, params) {
   let r;
   const ehAgente = caminho.startsWith('/api/coletor/agente/');
   if (ehAgente !== (u.via_token === true && u.escopo === 'coletor')) {
-    falha(403, ehAgente ? 'Só o Rito Coletor usa estas rotas.' : 'Este token só serve ao Rito Coletor.');
+    falha(403, ehAgente ? 'Só o SisJur Coletor usa estas rotas.' : 'Este token só serve ao SisJur Coletor.');
   }
   if (ehAgente) { exigirAdvogado(u); return rotasAgente(req, caminho, corpo, u); }
   exigirJuridico(u);
@@ -486,7 +486,7 @@ export async function rotasColetor(req, caminho, corpo, u, params) {
     // o código do coletor dá acesso à senha do PJe do advogado: parear e remover ficam na auditoria do escritório
     await registrarAuditoria({ usuario: u, acao: 'coletor.parear', entidade: 'coletor', entidadeId: c.id, depois: { nome, token_id: t.id }, req });
     return [201, { codigo: `ritopat_${t.id}_${segredo}`, coletor: apresentarColetor(c),
-      aviso: 'Cole este código no Rito Coletor quando ele pedir. Ele não aparece de novo.' }];
+      aviso: 'Cole este código no SisJur Coletor quando ele pedir. Ele não aparece de novo.' }];
   }
 
   if ((r = caminho.match(/^\/api\/coletor\/coletores\/(\d+)$/)) && m === 'DELETE') {
@@ -526,8 +526,8 @@ export async function rotasColetor(req, caminho, corpo, u, params) {
     const credenciais = await credenciaisDe(u.id);
     let modo = opcao(corpo.modo, ['auto', 'servidor', 'coletor'], { campo: 'modo', padrao: 'auto' });
     if (modo === 'auto') modo = online ? 'coletor' : credenciais.size ? 'servidor' : null;
-    if (!modo) falha(409, 'Cadastre aqui a sua credencial do PJe (CPF + senha e/ou certificado A1) para rodar direto no site. Token A3 só funciona com o Rito Coletor aberto no computador dele.');
-    if (modo === 'coletor' && !online) falha(409, 'O Rito Coletor não está aberto. Abra o programa no computador com o token plugado e tente de novo.');
+    if (!modo) falha(409, 'Cadastre aqui a sua credencial do PJe (CPF + senha e/ou certificado A1) para rodar direto no site. Token A3 só funciona com o SisJur Coletor aberto no computador dele.');
+    if (modo === 'coletor' && !online) falha(409, 'O SisJur Coletor não está aberto. Abra o programa no computador com o token plugado e tente de novo.');
     if (modo === 'servidor' && !credenciais.size) falha(409, 'Cadastre a sua credencial do PJe (CPF + senha e/ou certificado A1) para rodar direto no site.');
     const ativa = await linha(`SELECT id, tipo FROM coletas WHERE usuario_id = $1 AND status IN ('pendente', 'andamento') LIMIT 1`, [u.id]);
     if (ativa) falha(409, `Já há ${ativa.tipo === 'teste' ? 'um teste' : 'uma coleta'} em andamento (nº ${ativa.id}).`, { coleta_id: ativa.id });
@@ -549,7 +549,7 @@ export async function rotasColetor(req, caminho, corpo, u, params) {
       for (const p of processos) await query('INSERT INTO coleta_itens (coleta_id, processo_id, tribunal) VALUES ($1, $2, $3)', [nova.id, p.id, p.tribunal]);
       return nova;
     });
-    const onde = modo === 'servidor' ? 'direto no site' : 'pelo Rito Coletor (token)';
+    const onde = modo === 'servidor' ? 'direto no site' : 'pelo SisJur Coletor (token)';
     await registrarLog({ coletaId: c.id, usuarioId: u.id, mensagem: tipo === 'teste'
       ? `${u.nome} pediu um teste ${onde} (${enderecos.size} tribunal(is) configurado(s)).`
       : `${u.nome} pediu a coleta de ${processos.length} processo(s) ${onde}.` });
@@ -570,7 +570,7 @@ export async function rotasColetor(req, caminho, corpo, u, params) {
     }];
   }
   if ((r = caminho.match(/^\/api\/coletor\/coletas\/(\d+)\/cancelar$/)) && m === 'POST') {
-    const c = await linha(`UPDATE coletas SET status = 'cancelada', resumo = 'Cancelada no Rito.', concluido_em = now(), atualizado_em = now()
+    const c = await linha(`UPDATE coletas SET status = 'cancelada', resumo = 'Cancelada no SisJur.', concluido_em = now(), atualizado_em = now()
       WHERE id = $1 AND usuario_id = $2 AND status IN ('pendente', 'andamento') RETURNING id`, [Number(r[1]), u.id]);
     if (!c) falha(404, 'Nada a cancelar.');
     await query(`UPDATE coleta_itens SET status = 'erro', erro = 'cancelada' WHERE coleta_id = $1 AND status = 'pendente'`, [c.id]);
@@ -583,17 +583,17 @@ export async function rotasColetor(req, caminho, corpo, u, params) {
   if (caminho === '/api/coletor/validacoes' && m === 'GET') {
     return [200, { validacoes: await linhas(`SELECT v.id, v.coleta_id, v.tipo, v.modo, v.ok, v.resumo, v.criado_em, us.nome AS usuario
       FROM validacoes_token v LEFT JOIN usuarios us ON us.id = v.usuario_id
-      WHERE ($1::boolean OR v.usuario_id = $2) ORDER BY v.id DESC LIMIT 100`, [u.papel === 'dono', u.id]) }];
+      WHERE ($1::boolean OR v.usuario_id = $2) ORDER BY v.id DESC LIMIT 100`, [ehAdmin(u), u.id]) }];
   }
   if ((r = caminho.match(/^\/api\/coletor\/validacoes\/(\d+)$/)) && m === 'GET') {
-    const v = await linha('SELECT * FROM validacoes_token WHERE id = $1 AND ($2::boolean OR usuario_id = $3)', [Number(r[1]), u.papel === 'dono', u.id]);
+    const v = await linha('SELECT * FROM validacoes_token WHERE id = $1 AND ($2::boolean OR usuario_id = $3)', [Number(r[1]), ehAdmin(u), u.id]);
     if (!v) falha(404, 'Validação não encontrada.');
     return [200, { validacao: v }];
   }
 
   // registro: o advogado vê o dele; o responsável pelo escritório vê o de todos
   if (caminho === '/api/coletor/log' && m === 'GET') {
-    const todos = u.papel === 'dono';
+    const todos = ehAdmin(u);
     const coleta = Number.isInteger(Number(params?.get('coleta'))) && Number(params.get('coleta')) > 0 ? Number(params.get('coleta')) : null;
     const limite = Math.max(1, Math.min(Math.trunc(Number(params?.get('limite'))) || 200, 500)); // ?limite=-5 não vira LIMIT -5
     return [200, { log: await linhas(`SELECT l.id, l.coleta_id, l.processo_id, l.nivel, l.origem, l.mensagem, l.em, us.nome AS usuario

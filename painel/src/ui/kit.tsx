@@ -1,6 +1,6 @@
 // Kit do painel: componentes com a linguagem do Radar (ver ui/kit.css).
-import { useEffect, useMemo, useState, type ButtonHTMLAttributes, type ComponentType, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode } from 'react';
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Eye, EyeOff, Inbox, Search, X } from 'lucide-react';
 import { iniciais, tomAvatar } from '../lib/format';
 import './kit.css';
 
@@ -46,6 +46,32 @@ export function Botao({ escuro, icone: I, children, className = '', ...resto }: 
     <button type="button" {...resto} className={`k-botao ${escuro ? 'k-botao-escuro' : ''} ${className}`}>
       {I && <I className="w-4 h-4" strokeWidth={1.8} />}{children}
     </button>
+  );
+}
+
+/** Campo de senha/segredo com botão para exibir ou ocultar ao digitar. */
+export function InputSenha({ className = '', disabled, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [visivel, setVisivel] = useState(false);
+  return (
+    <div className="relative flex items-center w-full">
+      <input
+        {...props}
+        disabled={disabled}
+        type={visivel ? 'text' : 'password'}
+        className={`${className} !pr-10`}
+      />
+      <button
+        type="button"
+        onClick={() => setVisivel((v) => !v)}
+        disabled={disabled}
+        aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+        aria-pressed={visivel}
+        title={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+        className="absolute right-2.5 flex items-center justify-center w-7 h-7 rounded-full text-neutral-400 hover:text-neutral-600 [html.tema-escuro_&]:hover:text-neutral-200 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {visivel ? <EyeOff className="w-4 h-4" strokeWidth={1.8} /> : <Eye className="w-4 h-4" strokeWidth={1.8} />}
+      </button>
+    </div>
   );
 }
 

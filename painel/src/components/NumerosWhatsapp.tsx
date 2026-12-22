@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, Phone, Plug, Plus, Trash2 } from 'lucide-react';
 import { equipesApi } from '../lib/api-equipes';
 import { ErroApi, numerosApi, type NumeroWhatsapp, type ProvedorNumero } from '../lib/api';
-import { Botao, Campo, Modal, Pilula, Vazio } from '../ui/kit';
+import { Botao, Campo, InputSenha, Modal, Pilula, Vazio } from '../ui/kit';
 
 const CORES = ['#27272a', '#3f3f46', '#52525b', '#71717a', '#3f6212', '#1f3b57'];
 type Equipe = { id: number; nome: string; cor: string };
@@ -132,14 +132,24 @@ export function NumerosWhatsapp({ onFechar, onMudou }: { onFechar: () => void; o
                 const definido = typeof salvo === 'object' && salvo?.definido;
                 return (
                   <Campo key={f.key} rotulo={`${f.label}${f.required ? '' : ' (opcional)'}`}>
-                    <input
-                      className="k-input"
-                      type={f.secret ? 'password' : 'text'}
-                      autoComplete="off"
-                      value={form.campos[f.key] ?? ''}
-                      onChange={(e) => setForm({ ...form, campos: { ...form.campos, [f.key]: e.target.value } })}
-                      placeholder={definido ? `guardado ••••${(salvo as { fim?: string }).fim || ''}` : f.placeholder}
-                    />
+                    {f.secret ? (
+                      <InputSenha
+                        className="k-input"
+                        autoComplete="off"
+                        value={form.campos[f.key] ?? ''}
+                        onChange={(e) => setForm({ ...form, campos: { ...form.campos, [f.key]: e.target.value } })}
+                        placeholder={definido ? `guardado ••••${(salvo as { fim?: string }).fim || ''}` : f.placeholder}
+                      />
+                    ) : (
+                      <input
+                        className="k-input"
+                        type="text"
+                        autoComplete="off"
+                        value={form.campos[f.key] ?? ''}
+                        onChange={(e) => setForm({ ...form, campos: { ...form.campos, [f.key]: e.target.value } })}
+                        placeholder={definido ? `guardado ••••${(salvo as { fim?: string }).fim || ''}` : f.placeholder}
+                      />
+                    )}
                   </Campo>
                 );
               })}

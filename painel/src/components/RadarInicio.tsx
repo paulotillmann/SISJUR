@@ -13,6 +13,7 @@ import {
   ChevronDown,
   FileText,
   Gavel,
+  Globe,
   Landmark,
   RefreshCw,
   Scale,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   api,
+  cargoPode,
   clientesApi,
   ErroApi,
   intimacoesApi,
@@ -28,6 +30,7 @@ import {
   processosApi,
   radarApi,
   type ItemRadar,
+  type Lead,
   type Prazo,
   type ProcessoResumo,
   type SessaoRito,
@@ -58,6 +61,7 @@ export type SecaoDestino =
   | 'prazos'
   | 'jurimetria'
   | 'documentos'
+  | 'formularios'
   | 'contatos'
   | 'campanhas'
   | 'honorarios'
@@ -86,6 +90,7 @@ const LABEL_TIPO: Record<string, string> = {
   movimentacao: 'Andamento',
   lead: 'Novo contato',
   documento: 'Documento',
+  formulario: 'Formulário',
   tarefa: 'Tarefa',
   compromisso: 'Audiência',
   whatsapp: 'WhatsApp',
@@ -98,6 +103,7 @@ const DESTINO_TIPO: Record<string, SecaoDestino> = {
   compromisso: 'agenda',
   whatsapp: 'whatsapp',
   documento: 'documentos',
+  formulario: 'formularios',
   processo: 'processos',
   movimentacao: 'processos',
   prazo: 'prazos',
@@ -327,7 +333,7 @@ export function RadarInicio({ sessao, buscaGlobal, onIrPara, onAtualizarResumo }
   const [prazos, setPrazos] = useState<Prazo[]>([]);
   const [processos, setProcessos] = useState<ProcessoResumo[]>([]);
   const [totalClientes, setTotalClientes] = useState(0);
-  const [totalLeads, setTotalLeads] = useState(0);
+  const [leads, setLeads] = useState<Lead[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [acaoEmCurso, setAcaoEmCurso] = useState<string | null>(null);
@@ -351,7 +357,7 @@ export function RadarInicio({ sessao, buscaGlobal, onIrPara, onAtualizarResumo }
       ]);
       setItens(Array.isArray(rad?.itens) ? rad.itens : []);
       setTotalClientes(clis.clientes.length);
-      setTotalLeads(lds.leads.length);
+      setLeads(lds.leads);
       setProcessos(procs.processos);
       setPrazos(przs.prazos);
       onAtualizarResumo?.();
@@ -509,6 +515,8 @@ export function RadarInicio({ sessao, buscaGlobal, onIrPara, onAtualizarResumo }
         await leadsApi.virarCliente(id);
       } else if (tipo === 'intimacao') {
         await api(`/api/intimacoes/${id}/lida`, { method: 'POST', body: {} });
+      } else if (tipo === 'formulario') {
+        await api(`/api/formularios/envios/${id}/visto`, { method: 'POST', body: {} });
       } else if (
         tipo === 'movimentacao' &&
         item.processo &&
@@ -553,6 +561,33 @@ export function RadarInicio({ sessao, buscaGlobal, onIrPara, onAtualizarResumo }
     } catch {
       /* sem permissão de área de transferência */
     }
+  }
+
+  const podeClientes = cargoPode(sessao, 'clientes');
+  const totalLeads = leads.length;
+  const leadsSite = useMemo(() => leads.filter((l) => l.origem === 'site'), [leads]);
+  const leadsSiteNovos = useMemo(() => leadsSite.filter((l) => l.situacao === 'novo').length, [leadsSite]);
+  const leadsSiteAtendimento = useMemo(
+    () => leadsSite.filter((l) => l.situacao === 'em_atendimento').length,
+    [leadsSite],
+  );
+  const serieSite = useMemo(() => {
+    const vals: number[] = [];
+    const rot: string[] = [];
+    for (let i = -6; i <= 0; i++) {
+      const iso = somarDiasIso(hoje, i);
+      const n = leadsSite.filter((l) => (l.ultima_entrada_em || '').slice(0, 10) === iso).length;
+      vals.push(n);
+      rot.push(`${i === 0 ? 'hoje' : formatarDataDiaMes(iso)}: ${n}`);
+    }
+    return { vals, rot };
+  }, [leadsSite, hoje]);
+
+  function abrirContatosSite() {
+    try {
+      sessionStorage.setItem('rito-contatos-origem', 'site');
+    } catch { /* ignora armazenamento indisponível */ }
+    onIrPara('contatos');
   }
 
   // Séries dos mini gráficos da bancada
@@ -637,7 +672,7 @@ export function RadarInicio({ sessao, buscaGlobal, onIrPara, onAtualizarResumo }
             }
             onAbrir={() => onIrPara('prazos')}
           />
-          <div className="sl-bancada-grade">
+          <div className="sl-bancada-grade" data-colunas={podeClientes ? 5 : 4}>
             <button type="button" className="sl-interno" onClick={() => onIrPara('prazos')}>
               <div className="sl-interno-cab">
                 <span className="sl-mini-icone"><Hourglass className="w-3.5 h-3.5" /></span>
@@ -702,6 +737,27 @@ export function RadarInicio({ sessao, buscaGlobal, onIrPara, onAtualizarResumo }
                 />
               </div>
             </button>
+            {podeClientes && (
+              <button type="button" className="sl-interno" onClick={abrirContatosSite}>
+                <div className="sl-interno-cab">
+                  <span className="sl-mini-icone"><Globe className="w-3.5 h-3.5" /></span>
+                  Contatos do site
+                </div>
+                <div className="sl-interno-base">
+                  <div>
+                    <div className="sl-num">{leadsSiteNovos}</div>
+                    <div className="sl-interno-nota" data-tom={leadsSiteNovos > 0 ? 'urgente' : 'neutro'}>
+                      {leadsSiteAtendimento > 0
+                        ? `${leadsSiteAtendimento} em atendimento`
+                        : leadsSiteNovos > 0
+                          ? `novo${leadsSiteNovos === 1 ? '' : 's'} sem resposta`
+                          : 'nenhum em aberto'}
+                    </div>
+                  </div>
+                  <MiniColunas valores={serieSite.vals} destaques={[6]} rotulos={serieSite.rot} />
+                </div>
+              </button>
+            )}
           </div>
         </article>
 

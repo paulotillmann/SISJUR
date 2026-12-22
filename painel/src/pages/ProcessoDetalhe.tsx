@@ -591,7 +591,7 @@ export function SecaoEquipe({ processoId, sessao }: { processoId: number; sessao
 
   // a API só aceita compartilhar com advogado/dono ativo, e não consigo mesmo
   const alvos = equipe.filter(
-    (m) => m.ativo && (m.papel === 'dono' || m.papel === 'advogado') && m.id !== sessao.usuario.id && !acessos.some((a) => a.id === m.id),
+    (m) => m.ativo && (m.papel === 'dono' || m.papel === 'administrador' || m.papel === 'advogado') && m.id !== sessao.usuario.id && !acessos.some((a) => a.id === m.id),
   );
 
   async function compartilhar(e: FormEvent) {
@@ -638,7 +638,7 @@ export function SecaoEquipe({ processoId, sessao }: { processoId: number; sessao
           const podeDesfazer =
             advogado &&
             a.motivo === 'compartilhado' &&
-            (sessao.usuario.papel === 'dono' || a.concedido_por === sessao.usuario.id || a.id === sessao.usuario.id);
+            (sessao.permissoes.admin || a.concedido_por === sessao.usuario.id || a.id === sessao.usuario.id);
           return (
             <li key={a.id} className="flex items-center justify-between gap-2 rounded-2xl bg-[#faf9f7] border border-black/[0.05] px-3.5 py-2">
               <div className="flex items-center gap-2 min-w-0">

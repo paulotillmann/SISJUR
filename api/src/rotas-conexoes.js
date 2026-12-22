@@ -205,7 +205,7 @@ export async function rotasConexoes(req, caminho, corpo, u) {
     return [200, {
       conexao: status,
       provedor_ativo: provedorAtivo,
-      ...(provedorAtivo ? {} : { aviso_servidor: 'O número está ligado pelo painel do escritório (integração, WHATSAPP_PROVEDOR=painel). Escolha um provedor abaixo para o Rito enviar direto.' }),
+      ...(provedorAtivo ? {} : { aviso_servidor: 'O número está ligado pelo painel do escritório (integração, WHATSAPP_PROVEDOR=painel). Escolha um provedor abaixo para o SisJur enviar direto.' }),
       provedores: montarCatalogoProvedores(row.config_provedores || {}),
       webhook: {
         url: `${origemPublica(req)}/api/publico/webhook-whatsapp/${row.webhook_token}`,
@@ -333,7 +333,7 @@ export async function rotasConexoes(req, caminho, corpo, u) {
     const jid = wa.jidDoTelefone(corpo.numero);
     if (!jid) falha(400, 'Número inválido: use DDD + número (ex.: 11987654321).');
     try {
-      const r = await wa.enviarTexto(u.conta_id, jid, 'Teste do Rito: o WhatsApp do escritório está enviando mensagens.');
+      const r = await wa.enviarTexto(u.conta_id, jid, 'Teste do SisJur: o WhatsApp do escritório está enviando mensagens.');
       return [200, { ok: true, simulado: !!r.simulado, na_fila: !!r.na_fila, wa_id: r.wa_id || null }];
     } catch (e) {
       falha(e.status && e.status < 500 ? e.status : 502, e.message);

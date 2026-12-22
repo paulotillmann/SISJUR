@@ -1,7 +1,7 @@
 // Rotas das OABs monitoradas e das intimações do DJEN. Conteúdo jurídico: a secretaria não acessa.
 import { linha, linhas, query, transacao } from './db.js';
 import { falha, texto, inteiro, booleano, data } from './http.js';
-import { exigirJuridico, exigirAdvogado, exigirMembro } from './auth.js';
+import { ehAdmin, exigirJuridico, exigirAdvogado, exigirMembro } from './auth.js';
 import { soDigitos, lerNumeroCnj } from './cnj.js';
 import { sugerirPrazo } from './movimentos.js';
 import { calcularVencimento } from './datas.js';
@@ -85,7 +85,7 @@ export async function rotasIntimacoes(req, caminho, corpo, u, params) {
     const uf = String(corpo.uf || bruto.replace(/[^A-Z]/g, '')).toUpperCase();
     if (!numero || numero.length > 7 || !UFS.has(uf)) falha(400, 'Informe a OAB como número e UF (ex.: 123456/SP).');
     let usuarioId = inteiro(corpo.usuario_id, { campo: 'advogado(a)' }) ?? u.id;
-    if (u.papel !== 'dono' && usuarioId !== u.id) falha(403, 'Você só pode cadastrar a sua própria OAB.');
+    if (!ehAdmin(u) && usuarioId !== u.id) falha(403, 'Você só pode cadastrar a sua própria OAB.');
     usuarioId = await exigirMembro(usuarioId, u.conta_id);
     const o = await linha(`INSERT INTO oabs_monitoradas (numero, uf, usuario_id) VALUES ($1, $2, $3)
       ON CONFLICT (conta_id, numero, uf) DO UPDATE SET ativo = true, usuario_id = EXCLUDED.usuario_id, proxima_consulta = now()
@@ -96,7 +96,7 @@ export async function rotasIntimacoes(req, caminho, corpo, u, params) {
   }
   if ((r = caminho.match(/^\/api\/oabs\/(\d+)$/)) && m === 'DELETE') {
     // só o responsável pelo escritório ou o titular da OAB desliga o monitoramento
-    const o = await linha('UPDATE oabs_monitoradas SET ativo = false WHERE id = $1 AND ($2::boolean OR usuario_id = $3) RETURNING id', [Number(r[1]), u.papel === 'dono', u.id]);
+    const o = await linha('UPDATE oabs_monitoradas SET ativo = false WHERE id = $1 AND ($2::boolean OR usuario_id = $3) RETURNING id', [Number(r[1]), ehAdmin(u), u.id]);
     if (!o) falha(404, 'OAB não encontrada.');
     return [200, { ok: true }];
   }

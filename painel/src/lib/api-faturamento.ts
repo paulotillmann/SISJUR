@@ -5,11 +5,11 @@ import { api, type SessaoRito } from './api';
 export type PermissaoFaturamento = 'aprovar_horas' | 'aprovar_horas_todos' | 'faturar' | 'gerir_cobranca';
 
 export function temPermissao(s: SessaoRito, p: PermissaoFaturamento): boolean {
-  return s.usuario.papel === 'dono' || (s.permissoes.faturamento ?? []).includes(p);
+  return s.permissoes.admin || (s.permissoes.faturamento ?? []).includes(p);
 }
 /** Faturas e Honorários: `faturar` e acesso a todos os processos (mesma regra da API). */
 export const podeFaturar = (s: SessaoRito) =>
-  s.usuario.papel === 'dono' || (temPermissao(s, 'faturar') && s.permissoes.processos === 'todos');
+  s.permissoes.admin || (temPermissao(s, 'faturar') && s.permissoes.processos === 'todos');
 export const podeRevisar = (s: SessaoRito) => temPermissao(s, 'aprovar_horas') || temPermissao(s, 'aprovar_horas_todos');
 export const podeGerirCobranca = (s: SessaoRito) => temPermissao(s, 'gerir_cobranca');
 

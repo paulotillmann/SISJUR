@@ -248,11 +248,19 @@ html.tema-escuro .sl-palco {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
+.sl-bancada-grade[data-colunas="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 1200px) {
+  .sl-bancada-grade[data-colunas="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
-  .sl-bancada-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sl-bancada-grade,
+  .sl-bancada-grade[data-colunas="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
-  .sl-bancada-grade { grid-template-columns: 1fr; }
+  .sl-bancada-grade,
+  .sl-bancada-grade[data-colunas="5"] { grid-template-columns: 1fr; }
   .sl-interno-base .sl-interno-nota { white-space: normal; }
 }
 .sl-interno {
@@ -1366,7 +1374,7 @@ html.tema-escuro .sl-palco {
 
 /* Abertura discreta: a saudação não é cartaz */
 .sl-abertura { padding: 8px 4px 6px; }
-.sl-saudacao { font-size: 30px; font-weight: 500; letter-spacing: -0.025em; word-spacing: 0; margin-top: 14px; }
+.sl-saudacao { font-family: 'Instrument Serif', Georgia, serif; font-size: 36px; font-weight: 400; letter-spacing: -0.01em; word-spacing: 0; line-height: 1.05; margin-top: 14px; }
 .sl-frase { font-size: 14px; margin-top: 8px; }
 
 /* Tipografia leve e pequena */
@@ -1641,10 +1649,12 @@ html.tema-escuro main .from-emerald-500\/20 { background-image: linear-gradient(
 /* =========================================================
    Redesign dez/2026: títulos das telas antigas no tamanho do kit (ui/kit.css)
    ========================================================= */
-main h1.text-2xl {
-  font-size: clamp(30px, 3.2vw, 40px);
-  font-weight: 450;
-  letter-spacing: -0.04em;
+main h1.text-2xl,
+main h1.font-marca {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: clamp(32px, 3.2vw, 40px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
   line-height: 1.05;
 }
 main h1.text-2xl + p { font-size: 14px; margin-top: 8px; }

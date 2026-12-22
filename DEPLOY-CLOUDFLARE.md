@@ -21,7 +21,7 @@ Este guia reúne o passo a passo para publicar o **SISJUR** usando o Cloudflare,
 - `painel/package.json`: `wrangler` instalado em `devDependencies` + scripts `cf:dev`, `cf:deploy` e `cf:pages:deploy`.
 - `painel/wrangler.jsonc`: configuração do Wrangler para assets estáticos de SPA (`directory: "./dist"`, `not_found_handling: "single-page-application"`).
 - `painel/public/_headers`: cabeçalhos de segurança (`HSTS`, `nosniff`, `DENY`, `no-referrer`, `Permissions-Policy`, `COOP`) e cache longo para `/assets/*` e `/fontes/*`.
-- `painel/public/_redirects`: fallback SPA (`/* /index.html 200`) para Cloudflare Pages.
+  *(O fallback SPA já é tratado por `not_found_handling: "single-page-application"` no `wrangler.jsonc` — não use `/* /index.html 200` em `_redirects` no Workers Static Assets, pois causa erro de loop infinito `[code: 100324]`.)*
 - `landing/wrangler.jsonc` e `landing/_headers`: configuração estática para a landing page.
 - `.gitignore`: inclui `.wrangler/` e `.dev.vars*` (além de `.env`, `node_modules/`, `dist/`, `.whatsapp-sessoes/`, `.documentos-privados/` e `backups/`).
 

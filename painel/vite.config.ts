@@ -8,6 +8,8 @@ import tailwindcss from '@tailwindcss/vite';
 // A landing (../landing) é estática e fica fora do painel. No desenvolvimento ela é servida em /landing/,
 // para "Ver o site" e as fotos-modelo de Configurações › Site funcionarem (/landing/?conta=ID lê /api pelo proxy).
 const PASTA_LANDING = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../landing');
+const PASTA_DIST_LANDING = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'dist/landing');
+const IGNORAR_LANDING = new Set(['.wrangler', 'wrangler.jsonc', '_headers', 'README.md', 'CREDITOS.md']);
 const TIPOS: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
@@ -30,6 +32,17 @@ function landingNoDesenvolvimento(): Plugin {
           res.setHeader('Content-Type', TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream');
           fs.createReadStream(arquivo).pipe(res);
         });
+      });
+    },
+    closeBundle() {
+      if (!fs.existsSync(PASTA_LANDING)) return;
+      fs.rmSync(PASTA_DIST_LANDING, { recursive: true, force: true });
+      fs.cpSync(PASTA_LANDING, PASTA_DIST_LANDING, {
+        recursive: true,
+        filter: (src) => {
+          const nome = path.basename(src);
+          return !IGNORAR_LANDING.has(nome) && !nome.startsWith('.');
+        },
       });
     },
   };

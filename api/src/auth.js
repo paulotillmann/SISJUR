@@ -71,7 +71,7 @@ export function validarSenha(s) {
   if (!/[a-zA-Z]/.test(s) || !/\d/.test(s)) falha(400, 'Use letras e números na senha.');
   return s;
 }
-const senhaProvisoria = () => `${crypto.randomBytes(6).toString('base64url').replace(/[^a-zA-Z]/g, 'x')}${10 + crypto.randomInt(90)}`;
+export const senhaProvisoria = () => `${crypto.randomBytes(6).toString('base64url').replace(/[^a-zA-Z]/g, 'x')}${10 + crypto.randomInt(90)}`;
 const limparEmail = (e) => String(e || '').trim().toLowerCase();
 function email(v) {
   const e = limparEmail(v);
@@ -173,7 +173,7 @@ const comPerfil = (p, extra) => ({ ...p, usuario: { ...p.usuario, telefone: extr
 
 // foto do perfil: data URL de PNG, JPEG ou WebP, até ~290 KB de imagem. null apaga. Confere a assinatura dos bytes
 // (não basta o prefixo): um SVG ou HTML disfarçado não passa.
-function validarFoto(valor) {
+export function validarFoto(valor) {
   if (valor === null || valor === '') return null;
   if (typeof valor !== 'string' || valor.length > 400000) falha(400, 'Foto grande demais (use uma imagem menor).');
   const m = valor.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);

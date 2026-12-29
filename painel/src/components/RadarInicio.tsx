@@ -73,6 +73,7 @@ export type SecaoDestino =
   | 'auditoria'
   | 'financeiro'
   | 'relatorios'
+  | 'consultoria'
   | 'cargos'
   | 'chat'
   | 'pedagio';

@@ -12,6 +12,7 @@ import {
   FileSignature,
   FileText,
   Gavel,
+  GraduationCap,
   LogOut,
   Menu,
   MessageCircle,
@@ -67,10 +68,10 @@ import { podeFaturar } from './lib/api-faturamento';
 import { PaginaJurisprudencia } from './pages/Jurisprudencia';
 import { PaginaFinanceiro, type AcaoFin, type FiltroFin } from './pages/Financeiro';
 import { PaginaRelatorios } from './pages/Relatorios';
+import { PaginaConsultoriaAdmin } from './pages/ConsultoriaAdmin';
 import { BuscaGlobal, type EscolhaBusca } from './components/BuscaGlobal';
 import { PaginaChatEquipe } from './pages/ChatEquipe';
 import { PaginaPedagio } from './pages/Pedagio';
-import { MarcaRito } from './components/MarcaRito';
 import { marcarNotificacoes, notificacaoDaArea, useNotificacoes } from './lib/notificacoes-estado';
 import { cargoPode, chatApi, type ModuloCargo } from './lib/api';
 
@@ -123,6 +124,7 @@ const MENU: ItemMenu[] = [
   { id: 'despesas', rotulo: 'Despesas', grupo: 'gestao', icone: Calculator, visivel: () => true },
   { id: 'faturamento', rotulo: 'Faturas', grupo: 'gestao', icone: FileText, visivel: verFaturamento },
   { id: 'relatorios', rotulo: 'Relatórios', grupo: 'gestao', icone: BarChart3, visivel: () => true },
+  { id: 'consultoria', rotulo: 'Consultoria', grupo: 'gestao', icone: GraduationCap, visivel: () => true },
 
   { id: 'equipes', rotulo: 'Equipe', grupo: 'escritorio', icone: UsersRound, visivel: () => true },
   { id: 'equipe', rotulo: 'Pessoas e acessos', grupo: 'escritorio', icone: UserCog, visivel: (s) => s.permissoes.admin },
@@ -140,7 +142,7 @@ const MODULO_DA_TELA: Partial<Record<SecaoDestino, ModuloCargo>> = {
   clientes: 'clientes', contatos: 'clientes', formularios: 'clientes', campanhas: 'clientes', documentos: 'documentos',
   processos: 'processos', prazos: 'processos', intimacoes: 'intimacoes', pecas: 'pecas', peticoes: 'pecas', jurisprudencia: 'pecas',
   financeiro: 'financeiro', honorarios: 'financeiro', horas: 'financeiro', despesas: 'financeiro', faturamento: 'financeiro',
-  relatorios: 'relatorios', jurimetria: 'relatorios', equipes: 'equipe', equipe: 'equipe', auditoria: 'equipe', cargos: 'equipe', chat: 'chat',
+  relatorios: 'relatorios', jurimetria: 'relatorios', consultoria: 'consultoria', equipes: 'equipe', equipe: 'equipe', auditoria: 'equipe', cargos: 'equipe', chat: 'chat',
 };
 for (const item of MENU) {
   const base = item.visivel;
@@ -550,19 +552,18 @@ export function App() {
                 : 'w-full gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-black/[0.035] [html.tema-escuro_&]:hover:bg-white/[0.05] text-left'
             }`}
           >
-            <MarcaRito
-              bater={secao}
-              className="w-9 h-9 rounded-[12px] shadow-[0_4px_12px_-4px_rgba(21,24,30,0.3)] shrink-0"
-            />
-            {!sidebarCurta && (
-              <div className="min-w-0 flex-1">
-                <div className="text-[11px] text-[#15181e] rito-texto-principal leading-none truncate">
-                  {sessao.conta.nome}
-                </div>
-                <div className="font-marca text-[17px] font-semibold tracking-tight leading-tight text-[#15181e] rito-texto-principal mt-0.5">
-                  SisJur
-                </div>
-              </div>
+            {sidebarCurta ? (
+              <img
+                src="/sisjur_icone.png"
+                alt="SisJur"
+                className="w-8 h-8 object-contain shrink-0"
+              />
+            ) : (
+              <img
+                src="/logo-sidebar.png"
+                alt="SisJur"
+                className="w-[160px] max-w-full h-auto object-contain"
+              />
             )}
           </button>
         </div>
@@ -1076,6 +1077,7 @@ export function App() {
                 />
               )}
               {secao === 'relatorios' && <PaginaRelatorios sessao={sessao} />}
+              {secao === 'consultoria' && <PaginaConsultoriaAdmin sessao={sessao} />}
               {secao === 'jurimetria' && <Pagina><PaginaJurimetria /></Pagina>}
             </>
           )}

@@ -14,3 +14,11 @@
 
 /fontes/*
   Cache-Control: public, max-age=31536000, immutable
+
+/clientes
+  ! Referrer-Policy
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/clientes/*
+  ! Referrer-Policy
+  Referrer-Policy: strict-origin-when-cross-origin

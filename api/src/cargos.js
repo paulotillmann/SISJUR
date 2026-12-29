@@ -27,6 +27,7 @@ export const MODULOS = [
   { id: 'pecas', nome: 'Peças e petições', grupo: 'Jurídico' },
   { id: 'financeiro', nome: 'Financeiro', grupo: 'Gestão' },
   { id: 'relatorios', nome: 'Relatórios', grupo: 'Gestão' },
+  { id: 'consultoria', nome: 'Consultoria / Área de Clientes', grupo: 'Gestão' },
   { id: 'chat', nome: 'Chat da equipe', grupo: 'Escritório' },
   { id: 'equipe', nome: 'Equipe e auditoria', grupo: 'Escritório' },
   { id: 'configuracoes', nome: 'Configurações', grupo: 'Escritório' },
@@ -129,13 +130,25 @@ const REGRAS = [
   [/^\/api\/(pecas|peticoes|legislacao)(\/|$)/, 'pecas'],
   [/^\/api\/(honorarios|despesas|faturas|apontamentos|financeiro|faturamento|tabelas-honorarios|tipos-despesa|tipos-atividade|categorias-profissionais)(\/|$)/, 'financeiro'],
   [/^\/api\/(relatorios|jurimetria)(\/|$)/, 'relatorios'],
+  [/^\/api\/consultoria(\/|$)/, 'consultoria'],
   [/^\/api\/chat(\/|$)/, 'chat'],
   [/^\/api\/(equipe|equipes|auditoria|cargos)(\/|$)/, 'equipe'],
   [/^\/api\/(ajustes|conexoes|integracoes|webhooks|tokens|meta)(\/|$)/, 'configuracoes'],
 ];
 // POST que só lê (perguntar aos autos, consultar a lei) e POST que é edição (puxar/soltar conversa, concluir)
 const POST_DE_LEITURA = [/^\/api\/whatsapp\/assistente\/simular$/, /^\/api\/processos\/\d+\/(perguntar|autos\/perguntar|sincronizar)$/, /^\/api\/legislacao\//, /^\/api\/consultas$/];
-const POST_DE_EDICAO = [/^\/api\/whatsapp\/inbox\/\d+\/(puxar|soltar)$/, /\/concluir$/, /\/reabrir$/, /\/(ler|lida|vista|vistas|visto|cumprir|adiar)$/];
+const POST_DE_EDICAO = [
+  /^\/api\/whatsapp\/inbox\/\d+\/(puxar|soltar)$/,
+  /\/concluir$/, /\/reabrir$/, /\/(ler|lida|vista|vistas|visto|cumprir|adiar)$/,
+  /^\/api\/consultoria\/membros\/\d+\/senha$/,
+  /^\/api\/consultoria\/cursos\/\d+\/modulos\/ordenar$/,
+  /^\/api\/consultoria\/modulos\/\d+\/aulas\/ordenar$/,
+  /^\/api\/consultoria\/turmas\/\d+\/matriculas$/,
+  /^\/api\/consultoria\/aulas\/\d+\/anexos$/,
+  /^\/api\/consultoria\/comentarios\/\d+\/responder$/,
+  /^\/api\/consultoria\/atendimentos\/\d+\/(responder|fechar)$/,
+  /^\/api\/consultoria\/comunidades\/posts\/\d+\/(responder|fixar)$/,
+];
 const DELETE_DA_PROPRIA_AUTORIA = [/^\/api\/chat\/mensagens\/\d+$/];
 // rotas que exigem uma ação especial além do módulo
 const ESPECIAL_DA_ROTA = [

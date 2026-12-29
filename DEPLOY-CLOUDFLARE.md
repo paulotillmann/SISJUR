@@ -1,3 +1,4 @@
+
 # Deploy do SISJUR no Cloudflare
 
 Este guia reúne o passo a passo para publicar o **SISJUR** usando o Cloudflare, respeitando a arquitetura atual do projeto (`painel/`, `landing/` e `api/`).

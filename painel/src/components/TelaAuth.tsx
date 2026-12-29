@@ -2,7 +2,7 @@
 // Instalação nova, sem nenhum escritório no banco: abre o passo a passo da primeira conta (escritório → você →
 // acesso → revisar). O servidor só aceita esse cadastro enquanto não existe escritório.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Building2, CalendarDays, Check, DollarSign, KeyRound, Radar, UserRound, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Check, KeyRound, UserRound } from 'lucide-react';
 import { authApi, ErroApi, type SessaoRito } from '../lib/api';
 import { InputSenha } from '../ui/kit';
 
@@ -18,9 +18,8 @@ export function TelaAuth({ onAutenticado }: Props) {
 
   return (
     <div className="k-auth sl-palco k-pagina">
-      {/* foto: colunata em preto e branco (Pexels 21263262, a mesma da landing; ver landing/CREDITOS.md) */}
-      <img className="k-auth-foto" src="/entrada-colunas.webp" alt="" />
-      <div className="k-auth-veu" />
+      {/* foto: imagem de abertura da landing (landing/fotos/abertura.webp) */}
+      <img className="k-auth-foto" src="/abertura.webp" alt="" />
       {estado && (estado.primeira_conta ? <PrimeiraConta onAutenticado={onAutenticado} /> : <Entrar onAutenticado={onAutenticado} />)}
     </div>
   );
@@ -47,33 +46,29 @@ function Entrar({ onAutenticado }: Props) {
   }
 
   return (
-    <div className="k-auth-palco">
-      <Lateral>
-        <h1>O escritório em ordem,<br />sem perder <em>um prazo</em>.</h1>
-        <ul className="k-auth-pontos">
-          <li><Radar className="w-4 h-4" strokeWidth={1.8} /><span><b>Radar</b>prazos e intimações do dia</span></li>
-          <li><CalendarDays className="w-4 h-4" strokeWidth={1.8} /><span><b>Agenda</b>audiências e compromissos organizados</span></li>
-          <li><Users className="w-4 h-4" strokeWidth={1.8} /><span><b>Clientes</b>histórico e casos em um só lugar</span></li>
-          <li><DollarSign className="w-4 h-4" strokeWidth={1.8} /><span><b>Financeiro</b>horas, despesas e faturas sob controle</span></li>
-        </ul>
-      </Lateral>
-      <form onSubmit={enviar} className="k-auth-form k-auth-cartao">
-        <h2>Entrar</h2>
-        <label className="k-campo">
-          <span>E-mail</span>
-          <input className="k-input" type="email" required autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="k-campo">
-          <span>Senha</span>
-          <InputSenha className="k-input" required autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
-        </label>
-        {erro && <div role="alert" className="k-auth-erro">{erro}</div>}
-        <button type="submit" disabled={carregando} className="k-botao k-botao-escuro k-auth-principal">
-          {carregando ? 'Entrando…' : 'Entrar'}
-          {!carregando && <ArrowRight className="w-4 h-4" />}
-        </button>
-        <p className="k-auth-nota">Não tem acesso? Peça ao responsável do escritório para adicionar você em Equipe.</p>
-      </form>
+    <div className="k-auth-palco" data-entrar="">
+      <section className="k-auth-texto">
+        <form onSubmit={enviar} className="k-auth-form k-auth-cartao">
+          <div className="k-auth-topo-cartao">
+            <h2>Entrar</h2>
+            <img src="/logo_sisjuswebp.webp" alt="SisJur" className="w-[100px] h-auto object-contain" />
+          </div>
+          <label className="k-campo">
+            <span>E-mail</span>
+            <input className="k-input" type="email" required autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="k-campo">
+            <span>Senha</span>
+            <InputSenha className="k-input" required autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+          </label>
+          {erro && <div role="alert" className="k-auth-erro">{erro}</div>}
+          <button type="submit" disabled={carregando} className="k-botao k-botao-escuro k-auth-principal">
+            {carregando ? 'Entrando…' : 'Entrar'}
+            {!carregando && <ArrowRight className="w-4 h-4" />}
+          </button>
+          <p className="k-auth-nota">Não tem acesso? Peça ao responsável do escritório para adicionar você em Equipe.</p>
+        </form>
+      </section>
     </div>
   );
 }

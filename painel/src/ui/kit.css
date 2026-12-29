@@ -766,11 +766,25 @@ html.tema-escuro .k-cartao { box-shadow: none; }
 /* ---------- entrada: login e primeira conta ---------- */
 @font-face { font-family: 'Instrument Serif'; src: url('/fontes/instrument-serif.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('/fontes/instrument-serif-italico.woff2') format('woff2'); font-display: swap; }
-.k-auth.k-pagina { position: relative; min-height: 100vh; min-height: 100dvh; max-width: none; margin: 0; padding: 0; overflow: hidden; background: #0e0f12; display: block; }
-.k-auth-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; filter: grayscale(1) contrast(1.05); transform: scale(1.04); animation: k-auth-foto 1400ms cubic-bezier(.2,.7,.2,1) both; }
-@keyframes k-auth-foto { from { opacity: 0; transform: scale(1.1); } }
-.k-auth-veu { position: absolute; inset: 0; background: rgba(10, 11, 14, 0.62); }
+.k-auth.k-pagina { position: relative; min-height: 100vh; min-height: 100dvh; max-width: none; margin: 0; padding: 0; overflow: hidden; background: #26130a; display: block; }
+.k-auth-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center center; animation: k-auth-foto 1200ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes k-auth-foto { from { opacity: 0; } }
 .k-auth-palco { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; max-width: 1240px; margin: 0 auto; padding: 48px 40px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 64px; }
+.k-auth-palco[data-entrar] { max-width: none; margin: 0; padding: 0 24px 48px calc(max(0px, (100vw - 149.88vh) / 2) + min(8.25vh, 5.5vw)); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+.k-auth-palco[data-entrar] .k-auth-texto { align-items: flex-start; justify-content: flex-start; padding: 0; }
+.k-auth-palco[data-entrar] .k-auth-cartao {
+  --sl-tinta: #16181d;
+  --sl-suave: #5f554c;
+  --sl-interno: #faf6f2;
+  --k-campo: #f5eee7;
+  background: #e8d9cc;
+  color: var(--sl-tinta);
+  margin-top: clamp(200px, 32vh, 360px);
+  margin-bottom: auto;
+}
+.k-auth-palco[data-entrar] .k-auth-topo-cartao img { mix-blend-mode: multiply; filter: brightness(1.02) contrast(1.03); }
+.k-auth-topo-cartao { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 2px; }
+.k-auth-form .k-auth-topo-cartao h2 { margin-bottom: 0; font-family: 'Instrument Serif', Georgia, serif; font-size: 34px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.05; }
 .k-auth-texto { color: #f4f3f0; display: flex; flex-direction: column; gap: 36px; align-self: stretch; justify-content: space-between; padding: 8px 0; animation: k-auth-sobe 700ms 120ms cubic-bezier(.2,.8,.2,1) both; }
 .k-auth-marca { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .k-auth-texto h1 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(44px, 5.6vw, 76px); line-height: 1.02; letter-spacing: -0.01em; }
@@ -820,7 +834,7 @@ html.tema-escuro .k-cartao { box-shadow: none; }
 .k-auth-resumo button { font-size: 12.5px; color: var(--sl-suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .k-auth-resumo button:hover { color: var(--sl-tinta); }
 @media (max-width: 900px) {
-  .k-auth-palco { grid-template-columns: 1fr; gap: 28px; padding: 28px 20px; align-content: start; }
+  .k-auth-palco, .k-auth-palco[data-entrar] { grid-template-columns: 1fr; gap: 28px; padding: 28px 20px; align-content: start; }
   .k-auth-texto { gap: 20px; }
   .k-auth-texto h1 { font-size: 38px; }
   .k-auth-texto h1 br { display: none; }

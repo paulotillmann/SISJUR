@@ -33,7 +33,7 @@ export interface SessaoRito {
 
 export type AcaoCargo = 'ver' | 'criar' | 'editar' | 'apagar';
 export type ModuloCargo = 'radar' | 'whatsapp' | 'agenda' | 'clientes' | 'documentos' | 'processos' | 'intimacoes' | 'pecas'
-  | 'financeiro' | 'relatorios' | 'chat' | 'equipe' | 'configuracoes';
+  | 'financeiro' | 'relatorios' | 'consultoria' | 'chat' | 'equipe' | 'configuracoes';
 export interface PermissoesCargo {
   modulos: Partial<Record<ModuloCargo, AcaoCargo[]>>;
   especiais: string[];
@@ -505,7 +505,9 @@ export async function api<T>(
     });
   } catch {
     throw new ErroApi(
-      'Não foi possível conectar na API do SisJur. Verifique se `api/` está rodando em http://127.0.0.1:3000.',
+      import.meta.env.DEV
+        ? 'Não foi possível conectar na API do SisJur. Verifique se `api/` está rodando em http://127.0.0.1:3000.'
+        : 'Não foi possível conectar ao servidor do SisJur. Verifique sua conexão com a internet e tente novamente.',
       0,
     );
   }

@@ -57,6 +57,9 @@ import { cacheLigado, chaveCache, geracaoConta, gravarCache, invalidarConta, ler
 import { rotasDespesas } from './src/rotas-despesas.js';
 import { rotasCatalogos } from './src/rotas-catalogos.js';
 import { rotasFormularios, rotaFormulariosPublica } from './src/rotas-formularios.js';
+import { rotasMembrosAuth, membroDaRequisicao } from './src/consultoria-auth.js';
+import { rotasMembros, rotaCertificadoPublico } from './src/consultoria-membros.js';
+import { rotasConsultoriaAdmin } from './src/consultoria-admin.js';
 
 const PASTA = path.dirname(fileURLToPath(import.meta.url));
 const ORIGENS = new Set(String(process.env.CORS_ORIGENS || '').split(',').map((s) => s.trim()).filter(Boolean));
@@ -77,7 +80,7 @@ function enviarHud(res, arquivo = 'index.html') {
   fs.createReadStream(path.join(PASTA, 'hud', arquivo)).on('error', () => res.destroy()).pipe(res);
 }
 
-const ROTAS_LOGADO = [rotasCargos, rotasNumeros, rotasChat, rotasCronograma, rotasNotificacoes, rotasSite, rotasCerebro, rotasAutos, rotasAcervo, rotasPeticoes, rotasMeta, rotasConta, rotasIntegracoes, rotasRadar, rotasJurimetria, rotasRelatorios, rotasIntimacoes, rotasSecretaria, rotasConexoes, rotasTriagem, rotasAtendimentoWhatsapp, rotasWhatsapp, rotasConsultas, rotasWebhooks, rotasMni, rotasColetor, rotasHonorarios, rotasDocumentos, rotasFormularios, rotasAuditoria, rotasLgpd, rotasCasos, rotasCobranca, rotasApontamentos, rotasDespesas, rotasCatalogos, rotasFaturas, rotasPecas, rotasLegislacao, rotasEquipes, rotasProcessos, rotasEscritorio, rotasAjustes];
+const ROTAS_LOGADO = [rotasCargos, rotasNumeros, rotasChat, rotasCronograma, rotasNotificacoes, rotasSite, rotasCerebro, rotasAutos, rotasAcervo, rotasPeticoes, rotasMeta, rotasConta, rotasIntegracoes, rotasRadar, rotasJurimetria, rotasRelatorios, rotasConsultoriaAdmin, rotasIntimacoes, rotasSecretaria, rotasConexoes, rotasTriagem, rotasAtendimentoWhatsapp, rotasWhatsapp, rotasConsultas, rotasWebhooks, rotasMni, rotasColetor, rotasHonorarios, rotasDocumentos, rotasFormularios, rotasAuditoria, rotasLgpd, rotasCasos, rotasCobranca, rotasApontamentos, rotasDespesas, rotasCatalogos, rotasFaturas, rotasPecas, rotasLegislacao, rotasEquipes, rotasProcessos, rotasEscritorio, rotasAjustes];
 
 const LIMITE_UPLOAD_JSON = 8 * 1024 * 1024;
 // petição com anexos: até 15 MB de PDF (≈ 20 MB em base64), ver src/rotas-peticoes.js
@@ -85,6 +88,9 @@ const PETICAO_NOVA = /^\/api\/processos\/\d+\/peticoes$/;
 const PETICAO_EDITAR = /^\/api\/peticoes\/\d+$/;
 const MIDIA_WA = /^\/api\/whatsapp\/conversas\/\d+\/midia$/;
 const COLETOR_AGENTE = /^\/api\/coletor\/agente\//;
+const CONS_ANEXO = /^\/api\/consultoria\/aulas\/\d+\/anexos$/;
+const CONS_TRANSCRICAO = /^\/api\/consultoria\/aulas\/\d+\/transcricao$/;
+const CONS_CURSO_EDIT = /^\/api\/consultoria\/cursos(\/\d+)?$/;
 
 async function enviarArquivo(req, res, status, { __arquivo, contentType, filename, inline }) {
   let tam;
@@ -181,7 +187,7 @@ export async function tratar(req, res) {
   }
   // Registro das recusas nas telas sensíveis (login, credencial do PJe, coletor, MNI): rota, código, motivo e usuário.
   // Nunca o corpo (senha, CPF, certificado) nem o e-mail. Sem isso, "o advogado tentou e não foi" não deixava rastro.
-  if (/^\/api\/(auth|mni|coletor|tokens|processos\/\d+\/mni)/.test(caminho)) {
+  if (/^\/api\/(auth|membros\/auth|mni|coletor|tokens|processos\/\d+\/mni)/.test(caminho)) {
     res.on('finish', () => {
       if (res.statusCode < 400 || caminho === '/api/coletor/agente/proxima') return;
       console.warn(`[recusa] ${req.method} ${caminho.replace(/ritopat_\w+/g, 'ritopat_…')} ${res.statusCode} usuario=${req.usuarioId ?? '-'} ${res.motivoRecusa || ''}`);
@@ -211,6 +217,41 @@ export async function tratar(req, res) {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !String(req.headers['content-type'] || '').startsWith('application/json')) {
       return enviar(res, 415, { erro: 'Envie os dados como JSON (Content-Type: application/json).' });
     }
+    // Área de Clientes / Consultoria (/api/membros/*): pipeline totalmente independente do login do escritório.
+    // Nunca cai em usuarioDaRequisicao(req) e nunca aceita o cookie rito_sessao.
+    if (caminho.startsWith('/api/membros/')) {
+      const limiteMembro = caminho === '/api/membros/eu' && req.method === 'PATCH' ? 1024 * 1024 : 256 * 1024;
+      const corpoMembro = await lerJson(req, limiteMembro);
+      if (caminho.startsWith('/api/membros/auth/')) {
+        verificarLimiteEscritaPublico(req, caminho);
+        const pubMembro = await rotasMembrosAuth(req, res, caminho, corpoMembro);
+        if (pubMembro) return enviar(res, pubMembro[0], pubMembro[1]);
+        return enviar(res, 404, { erro: 'Rota não encontrada.' });
+      }
+      const membro = await membroDaRequisicao(req);
+      if (!membro) return enviar(res, 401, { erro: 'Entre na Área de Clientes para continuar.' });
+      const respMembro = await comConta(membro.conta_id, () =>
+        rotasMembros(req, caminho, corpoMembro, membro, url.searchParams),
+      );
+      if (!respMembro) return enviar(res, 404, { erro: 'Rota não encontrada.' });
+      if (respMembro[1] && typeof respMembro[1].__arquivo === 'string') {
+        return enviarArquivo(req, res, respMembro[0], respMembro[1]);
+      }
+      if (respMembro[1] && Buffer.isBuffer(respMembro[1].__binario)) {
+        const { __binario, contentType, filename, inline } = respMembro[1];
+        const mostrar = inline && /^(application\/pdf|image\/(jpeg|png|webp))/.test(String(contentType));
+        res.writeHead(respMembro[0], {
+          ...cabecalhosSeguranca(),
+          'Content-Type': contentType || 'application/octet-stream',
+          'Content-Disposition': mostrar ? contentDispositionSeguro(filename).replace(/^attachment/, 'inline') : contentDispositionSeguro(filename),
+          'Content-Security-Policy': "default-src 'none'; sandbox",
+          'Content-Length': __binario.length,
+        });
+        return res.end(__binario);
+      }
+      return enviar(res, respMembro[0], respMembro[1]);
+    }
+
     // corpo grande (até 8 MB): upload de documento, peça com imagens e modelo importado (.docx). Só é lido depois de
     // autenticar o usuário (abaixo); as rotas públicas continuam com o limite comum. Limites de cada coisa em
     // src/pecas-doc.js e src/pecas-importar.js.
@@ -221,6 +262,9 @@ export async function tratar(req, res) {
       || (/^\/api\/site\/fotos\/[a-z0-9-]{1,20}$/.test(caminho) && req.method === 'PUT') // foto da landing (até 3 MB)
       || (PETICAO_NOVA.test(caminho) && req.method === 'POST')
       || (PETICAO_EDITAR.test(caminho) && req.method === 'PATCH')
+      || (CONS_ANEXO.test(caminho) && req.method === 'POST')
+      || (CONS_TRANSCRICAO.test(caminho) && req.method === 'PUT')
+      || (CONS_CURSO_EDIT.test(caminho) && (req.method === 'POST' || req.method === 'PATCH'))
       // o Rito Coletor manda a resposta do tribunal (XML) de cada processo: o corpo maior só é lido DEPOIS de validar o
       // token (antes, bastava o formato do cabeçalho para mandar 8 MB sem autenticar)
       || (COLETOR_AGENTE.test(caminho) && req.method === 'POST');
@@ -235,7 +279,10 @@ export async function tratar(req, res) {
       if (ehRotaPublicaEscrita) verificarLimiteEscritaPublico(req, caminho);
 
       const usuarioAntesSair = caminho === '/api/auth/sair' && req.method === 'POST' ? await usuarioDaRequisicao(req) : null;
-      const publica = (await rotasAuth(req, res, caminho, corpo)) || (await rotaContatoPublico(req, caminho, corpo)) || (await rotaFormulariosPublica(req, caminho, corpo));
+      const publica = (await rotasAuth(req, res, caminho, corpo))
+        || (await rotaContatoPublico(req, caminho, corpo))
+        || (await rotaFormulariosPublica(req, caminho, corpo))
+        || (await rotaCertificadoPublico(req, caminho));
       if (publica) {
         if (publica[0] >= 200 && publica[0] < 300) {
           if ((caminho === '/api/auth/entrar' || caminho === '/api/auth/cadastro') && publica[1]?.conta?.id) {
@@ -281,12 +328,13 @@ export async function tratar(req, res) {
       // anonimizar um titular): um token vazado não pode desviar dados, trocar a IA nem apagar cliente
       || (caminho.startsWith('/api/webhooks') && req.method !== 'GET') || (caminho.startsWith('/api/whatsapp/ia') && req.method !== 'GET')
       || (caminho === '/api/ajustes' && req.method !== 'GET') || /^\/api\/clientes\/\d+\/(exportar|anonimizar)$/.test(caminho)
-      // cargos (quem vê o quê) e números de WhatsApp (credenciais): só com login
-      || (caminho.startsWith('/api/cargos') && req.method !== 'GET') || (caminho.startsWith('/api/whatsapp/numeros') && req.method !== 'GET'))) {
+      // cargos (quem vê o quê), números de WhatsApp (credenciais) e gestão da Consultoria: só com login
+      || (caminho.startsWith('/api/cargos') && req.method !== 'GET') || (caminho.startsWith('/api/whatsapp/numeros') && req.method !== 'GET')
+      || (caminho.startsWith('/api/consultoria') && req.method !== 'GET'))) {
       return enviar(res, 403, { erro: 'Faça isso com login, não com token de API.' });
     }
     // mídia do WhatsApp: até 16 MB de arquivo (≈ 22 MB em base64); o resto, o limite comum de upload
-    const corpoFinal = ehUploadDoc ? await lerJson(req, MIDIA_WA.test(caminho) ? 23 * 1024 * 1024 : caminho === '/api/acervo' ? 9 * 1024 * 1024 : PETICAO_NOVA.test(caminho) || PETICAO_EDITAR.test(caminho) ? 22 * 1024 * 1024 : LIMITE_UPLOAD_JSON) : corpo;
+    const corpoFinal = ehUploadDoc ? await lerJson(req, MIDIA_WA.test(caminho) ? 23 * 1024 * 1024 : caminho === '/api/acervo' ? 9 * 1024 * 1024 : (PETICAO_NOVA.test(caminho) || PETICAO_EDITAR.test(caminho) || CONS_ANEXO.test(caminho)) ? 22 * 1024 * 1024 : CONS_TRANSCRICAO.test(caminho) ? 4 * 1024 * 1024 : LIMITE_UPLOAD_JSON) : corpo;
     const ctxProcessos = contextoProcessos(u);
     // cargo (src/cargos.js): confere módulo, ação e alcance ANTES das rotas e do cache; o cargo só restringe o papel
     u.cargo = await cargoDoUsuario(u);
